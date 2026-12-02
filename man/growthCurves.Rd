@@ -14,9 +14,9 @@ growthCurves(
 )
 }
 \arguments{
-\item{exp.design}{A table with one row per culture/plate/petri dish. Each column adds info about how to group, facet, color, etc the data points.}
+\item{exp.design}{The metadata table with one row per culture/plate/petri dish.}
 
-\item{remove.minimum}{For each pixel intensity, option to subtract the smallest frequency in the series from all images in the series. This should reduce background and improve contrast. Defaults to FALSE.}
+\item{remove.minimum}{For each pixel intensity, option to subtract the smallest frequency in the series from all images in the series. This may reduce background and improve contrast. Defaults to FALSE.}
 
 \item{save.to}{Location where standard deviation file will be saved. Defaults to "./tmp_standard_deviations.csv".}
 }

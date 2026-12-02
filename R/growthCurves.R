@@ -1,8 +1,8 @@
 #' Convert pixel intensity tables to growth curves
 #'
 #' This function opens tables with pixel intensity information, and calculates standard deviation, to represent worm density.
-#' @param exp.design A table with one row per culture/plate/petri dish. Each column adds info about how to group, facet, color, etc the data points.
-#' @param remove.minimum For each pixel intensity, option to subtract the smallest frequency in the series from all images in the series. This should reduce background and improve contrast. Defaults to FALSE.
+#' @param exp.design The metadata table with one row per culture/plate/petri dish.
+#' @param remove.minimum For each pixel intensity, option to subtract the smallest frequency in the series from all images in the series. This may reduce background and improve contrast. Defaults to FALSE.
 #' @param save.to Location where standard deviation file will be saved. Defaults to "./tmp_standard_deviations.csv".
 #' @import dplyr
 #' @export
@@ -20,17 +20,16 @@ growthCurves <- function(exp.design,
     print("LOADING DATA")
     
     histos.df = data.frame()
-    for(tmp.row in match(unique(exp.design$crop.name), exp.design$crop.name)){
+    for(tmp.row in match(unique(exp.design$image_plate), exp.design$image_plate)){
         
-        if(skip.filtereds){
-            if(exp.design$filterer[tmp.row] == FALSE){next}
-        }
+        if(skip.filtereds & (exp.design$starved[tmp.row] == FALSE)){next}
+        if(skip.filtereds & (exp.design$clean[tmp.row] == FALSE)){next}
  
         histo_folder = exp.design$path.to.crop[tmp.row]
         print(histo_folder)
         
         # Reconstruct the directory name and collect all pixel intensity table files.
-        if(substr(histo_folder,nchar(histo_folder),nchar(histo_folder))=="/"){histo_folder = substr(histo_folder, 1, nchar(histo_folder)-1)}
+        while(substr(histo_folder,nchar(histo_folder),nchar(histo_folder))=="/"){histo_folder = substr(histo_folder, 1, nchar(histo_folder)-1)}
         histo_folder = paste0(histo_folder, "_hists")
         histo_files=list.files(histo_folder, pattern = "*txt")
         if(length(histo_files)==0){
@@ -47,7 +46,7 @@ growthCurves <- function(exp.design,
             tp_str=paste(name_str[(length(name_str)-1):length(name_str)], collapse = "_")
             name_str=paste(name_str[1:(length(name_str)-2)], collapse = ".")
             tmp$timepoint=tp_str
-            tmp$sample=name_str
+            tmp$image_plate=name_str
             tmp.df=rbind(tmp.df, tmp)
         }
         if(remove.minimum){
@@ -71,17 +70,19 @@ growthCurves <- function(exp.design,
     print(Sys.time())
     summary.sd <- histos.tb %>% 
         mutate(run_tp = 0) %>% 
-        group_by(sample, timepoint) %>%
+        group_by(image_plate, timepoint) %>%
         summarise(
             sd = sd(rep(Value,Count), na.rm = T)
         ) %>% 
-        mutate(crop.name = sample) %>%
-        left_join(by="crop.name", exp.design)
-    if(skip.filtereds){summary.sd <- summary.sd %>% filter(filterer == TRUE)}
+        left_join(by="image_plate", exp.design)
+    if(skip.filtereds){
+        summary.sd <- summary.sd %>% filter(clean == TRUE)
+        summary.sd <- summary.sd %>% filter(starved == TRUE)
+    }
     print(Sys.time())
     
     # Get the NA rows back in there
-    summary.sd = full_join(summary.sd, exp.design %>% select(intersect(c("grouper", "colorer", "filterer", "facet_wrap", "time.fed"), colnames(exp.design))))
+    summary.sd = full_join(summary.sd, exp.design)
     
     if(!is.na(save.to)){write.csv(summary.sd, file = save.to, quote = F, row.names = F)}
     return(summary.sd)

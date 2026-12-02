@@ -6,9 +6,11 @@
 \usage{
 plotRatios(
   sd.table,
-  exp.design,
+  meta.tts,
   save.to.folder = "./tmp_plots",
-  ratio.trait = "colorer",
+  color.var = "condition",
+  facetwrap.var = "strain",
+  ratio.trait = "condition",
   plot.by.sens.score = TRUE,
   plot.ctrl.by.exp = TRUE,
   wide.view = TRUE,
@@ -22,13 +24,17 @@ plotRatios(
 )
 }
 \arguments{
-\item{sd.table}{A table with one row per image captured, with standard deviation of pixel intensity already calculated.}
+\item{sd.table}{A long table with one row per image captured, with standard deviation of pixel intensity already calculated.}
 
-\item{exp.design}{A table with one row per culture/plate/petri dish. Each column adds info about how to group, facet, color, etc the data points.}
+\item{meta.tts}{A short table with one row per culture/plate/petri dish. Should include a time_to_starve column.}
 
 \item{save.to.folder}{The folder where images will be saved. Defaults to "./tmp_plots".}
 
-\item{ratio.trait}{Name of the column which describes the variable used in sensitivity score ratios. Defaults to "colorer", which might be dose, depending on how you set up your meta.}
+\item{color.var}{Which column name should determine the color aesthetic. Defaults to "condition".}
+
+\item{facetwrap.var}{Which column name should determine the faceting strategy for a facet wrap. Defaults to "strain".}
+
+\item{ratio.trait}{Name of the column which describes the variable used in sensitivity score ratios. Defaults to "condition", which might be dose, depending on how you set up your meta.}
 
 \item{plot.by.sens.score}{Plot ratios by sensitivity. Defaults to TRUE.}
 
@@ -42,11 +48,11 @@ plotRatios(
 
 \item{pairwise.sens.scores}{Whether to make a grid plot colored by p-values showing statistical significance of different strains responses to the treatment. Defaults to TRUE.}
 
-\item{p.width}{Width of ratio plots. Defaults to 7.}
+\item{p.width}{Force ratio plot width. Defaults to 5.}
 
-\item{p.height}{Height of ratio plots. Defaults to 5.}
+\item{p.height}{Force ratio plot height Defaults to 4.}
 
-\item{p.suffix}{If running this multiple ways, include a suffix for the exported files, to distinguish them from each other. Defaults to "" (nothing).}
+\item{p.suffix}{If plotting the same data multiple ways, include a suffix for the exported files, to distinguish each frrom from the others. Defaults to "" (nothing).}
 
 \item{pval.red}{Whether to color code ratios by statistical significance. Defaults to F - all black dots.}
 }

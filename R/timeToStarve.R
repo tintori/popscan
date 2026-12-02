@@ -10,184 +10,188 @@
 #' timeToStarve()
 
 timeToStarve <- function(sd.table, 
-                         inspect.each = F, 
+                         inspect.all = T,
+                         inspect.each = T, 
                          save.to = "tmp_meta_with_time_to_starve.csv"){
     library(dplyr)
     
     # find the max, min before the max, and time to starve
     sd.table.traits = sd.table
-    
-    if("trim.before" %in% colnames(sd.table.traits)){
+
+    # if inspect all is on, plot all the lines at once and ask if trimming is needed
+    while(inspect.all){
+        p = ggplot(sd.table.traits, aes(x=tm(timepoint), y=sd, group=sample, color = strain))+geom_line()+theme_minimal()
+        print(p)
+
+        min.tm = sd.table.traits$timepoint[which(tm(sd.table.traits$timepoint) == min(tm(sd.table.traits$timepoint)))[1]]
+        max.tm = sd.table.traits$timepoint[which(tm(sd.table.traits$timepoint) == max(tm(sd.table.traits$timepoint)))[1]]
+
+        usr.input = readline(prompt = paste0("RESPONSE NEEDED: Do you want to clip the ends?\n",
+                                        "     If so, write a new range in <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> format.\n",
+                                        "     Otherwise hit [enter] and the default will be '", min.tm, ", ", max.tm, "'"))
+        if(usr.input==""){
+            inspect.all = F
+            next
+        } else {
+            usr.input = gsub(pattern = c("'|\"|>|<|[|]"),replacement = "", x = usr.input)
+            usr.input = strsplit(usr.input, split = ",")[[1]]
+            min.tm = trimws(usr.input[1])
+            max.tm = trimws(usr.input[2])
+        }
+
+        old.rowcount = nrow(sd.table.traits)
         sd.table.traits = sd.table.traits %>%
-            mutate(sd=replace(sd, tm(timepoint)<tm(trim.before), 0))
-    } else(sd.table.traits[,"trim.before"] = NA)
-    if("trim.after" %in% colnames(sd.table.traits)){
-        sd.table.traits = sd.table.traits %>%
-            mutate(sd=replace(sd, tm(timepoint)>tm(trim.after), 0))
-    } else(sd.table.traits[,"trim.after"] = NA)
+            filter(tm(timepoint)>tm(min.tm),
+                    tm(timepoint)<tm(max.tm))
+        new.rowcount = nrow(sd.table.traits)
+        print(paste0("That cleared ", old.rowcount-new.rowcount, " rows of data out of ", old.rowcount))
+
+        p = ggplot(sd.table.traits, aes(x=tm(timepoint), y=sd, group=sample, color = strain))+geom_line()+theme_minimal()
+        print(p)
+
+        usr.input = readline(prompt = "RESPONSE NEEDED: Good?\n     If yes, type Y and hit [enter].\n     If no because you want to keep trimming, type anything else.\n     If no because you've overtrimmed, cancel out and try again.")
+        if(toupper(usr.input) %in% c("Y", "YES")){
+            inspect.all = F
+        }
+    }
     
-    tmp.intersect = intersect(c("grouper", "time.fed", "trim.before", "trim.after", "colorer", "filterer", "linetyper", "facet_wrap", "facet_row", "facet_row", "sample"), colnames(sd.table.traits))
-    if("filterer" %in% tmp.intersect){sd.table.traits = sd.table.traits %>% filter(filterer)}
+    if("trim_before" %in% colnames(sd.table.traits)){
+        sd.table.traits = sd.table.traits %>%
+            mutate(sd=replace(sd, tm(timepoint)<tm(trim_before), 0))
+    } else(sd.table.traits[,"trim_before"] = NA)
+    if("trim_after" %in% colnames(sd.table.traits)){
+        sd.table.traits = sd.table.traits %>%
+            mutate(sd=replace(sd, tm(timepoint)>tm(trim_after), 0))
+    } else(sd.table.traits[,"trim_after"] = NA)
+    
+    sd.table.traits = sd.table.traits %>% filter(clean == T, starved == T)
     sd.table.traits = sd.table.traits %>% 
         filter(!is.na(sd)) %>%
+        ungroup() %>%
         # Find max sd min, max, values, and timepoints for such
-        group_by_at(tmp.intersect) %>%
+        group_by_at(c("image_plate", "time_fed", "trim_before", "trim_after")) %>%
         summarise(
             sd_peak_value=max(sd[tm(timepoint)>(tm(timepoint[1])+1)], na.rm = T),
             sd_time_of_peak=tm(timepoint[which(sd==sd_peak_value&tm(timepoint)>(tm(timepoint[1])+1))][1]),
             sd_valley_value=min(min(sd[which(tm(timepoint)<sd_time_of_peak)]), sd_peak_value, na.rm = T),
             sd_time_of_valley=tm(tail(timepoint[which(sd==sd_valley_value & tm(timepoint)<=sd_time_of_peak)],n=1))
         ) %>%
-        mutate(hours_to_starve = as.numeric(difftime(sd_time_of_peak, tm(time.fed), units = "hours")))
+        mutate(hours_to_starve = as.numeric(difftime(sd_time_of_peak, tm(time_fed), units = "hours")))
     
     # If option to inspect each by eye is selected, run through each sample
+    sd.table = full_join(sd.table, sd.table.traits)
     if(inspect.each==T){
-        for(tmp.row in 1:nrow(sd.table.traits)){
-            # Set the counter to FALSE
-            ok.to.go.before = FALSE
-            ok.to.go.after = FALSE
-            tmp.grouper = sd.table.traits$grouper[tmp.row]
-            tmp.trim_before = sd.table.traits$trim.before[which(sd.table.traits$grouper==tmp.grouper)]
-            tmp.trim_after = sd.table.traits$trim.after[which(sd.table.traits$grouper==tmp.grouper)]
+        p1 = ggplot()+
+            geom_line(data = sd.table, 
+                   aes(x=tm(timepoint), y=sd, group=sample), color="gray")+
+            geom_line(data = sd.table %>% filter(tm(timepoint)<=sd_time_of_peak, tm(timepoint)>=sd_time_of_valley), 
+                      aes(x=tm(timepoint), y=sd, group=sample), color="black")+
+            theme_minimal()+
+            facet_wrap(~as.integer(as.factor(image_plate)))+
+            labs(x="time", y="worm density")
+        suppressMessages(print(p1))
+        target.trimmer = readline(prompt = "RESPONSE NEEDED: Do you want to adjust any of these peaks?\n     If the black part of the line does not end where you think the population maxed out,\n     enter the number of the facet so you can adjust it.\n     If they all look good, just hit [enter].")
+        
+        while(target.trimmer!=""){
+            target.trimmer = as.integer(target.trimmer)
+            target.image_plate = sd.table %>% as.data.frame() %>%
+                filter(as.integer(as.factor(image_plate))==target.trimmer) %>%
+                select(image_plate) %>% distinct() %>% unlist()
             
-            tmp.min = sd.table.traits$sd_time_of_valley[tmp.row]
-            tmp.max = sd.table.traits$sd_time_of_peak[tmp.row]
-            p = ggplot()+
-                geom_line(data = sd.table %>% filter(grouper==tmp.grouper), 
-                          aes(x=tm(timepoint), y=sd), color="gray")+
-                geom_line(data = sd.table %>% filter(grouper==tmp.grouper, tm(timepoint)<=tmp.max, tm(timepoint)>=tmp.min), 
-                          aes(x=tm(timepoint), y=sd), color="black")+
-                labs(title=tmp.grouper, x="time", y="worm density")
-            print(p)
+            p2 = ggplot()+
+                geom_line(data = sd.table %>% as.data.frame() %>% filter(as.integer(as.factor(image_plate))==target.trimmer), 
+                          aes(x=tm(timepoint), y=sd, group=sample), color="gray")+
+                geom_line(data = sd.table %>% as.data.frame() %>% filter(as.integer(as.factor(image_plate))==target.trimmer,
+                                                     tm(timepoint)<=sd_time_of_peak, tm(timepoint)>=sd_time_of_valley), 
+                          aes(x=tm(timepoint), y=sd, group=sample), color="black")+
+                theme_minimal()+
+                labs(x="time", y="worm density", title=target.trimmer)
+            suppressMessages(print(p2) )
             
-            usr.input = readline(prompt = "RESPONSE NEEDED: Does the dark part of the curve end at the time of starvation?\n     Press [enter] if all looks good, or [any other key] to trim out a weird part of trace. [Q] to exit.   ")
+            min.tm = sd.table %>% as.data.frame() %>%
+                filter(as.integer(as.factor(image_plate))==target.trimmer) %>%
+                arrange(tm(timepoint)) %>% slice(1) %>%
+                mutate(min = max(tm(timepoint), tm(trim_before), na.rm = T)) %>% select(min) %>% untm()
+            min.tm = min.tm[1,1]
+            max.tm = sd.table %>% as.data.frame() %>%
+                filter(as.integer(as.factor(image_plate))==target.trimmer) %>%
+                arrange(desc(tm(timepoint))) %>% slice(1) %>%
+                mutate(max = min(tm(timepoint), tm(trim_after), na.rm = T)) %>% select(max) %>% untm()
+            max.tm = max.tm[1,1]
+
+            usr.input = readline(prompt = paste0("RESPONSE NEEDED: Do you want to clip the ends?\n",
+                                                 "     If so, write a new range in <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> format.\n",
+                                                 "     Otherwise hit [enter] and the default will be '", min.tm, ", ", max.tm, "'"))
             if(usr.input==""){
-                ok.to.go.before = TRUE
-                ok.to.go.after = TRUE
-                next
-            }
-            if(usr.input %in% c("q", "Q", "quit", "QUIT", "Quit")){
-                write.csv(sd.table.traits, file = save.to, quote = F, row.names = F)
-                return(sd.table.traits)
-            }
-            
-            while(ok.to.go.before==FALSE){
-                # Plot the trace, highlighting what is currently ID'ed as 
-                tmp.min = sd.table.traits$sd_time_of_valley[tmp.row]
-                tmp.max = sd.table.traits$sd_time_of_peak[tmp.row]
-                p = ggplot()+
-                    geom_line(data = sd.table %>% filter(grouper==tmp.grouper), 
-                              aes(x=tm(timepoint), y=sd), color="gray")+
-                    geom_line(data = sd.table %>% filter(grouper==tmp.grouper, tm(timepoint)<=tmp.max, tm(timepoint)>=tmp.min), 
-                              aes(x=tm(timepoint), y=sd), color="black")+
-                    labs(title=tmp.grouper, x="time", y="worm density")
-                print(p)
+                p1 = ggplot()+
+                    geom_line(data = sd.table, 
+                              aes(x=tm(timepoint), y=sd, group=sample), color="gray")+
+                    geom_line(data = sd.table %>% filter(tm(timepoint)<=sd_time_of_peak, tm(timepoint)>=sd_time_of_valley), 
+                              aes(x=tm(timepoint), y=sd, group=sample), color="black")+
+                    theme_minimal()+
+                    facet_wrap(~as.integer(as.factor(image_plate)))+
+                    labs(x="time", y="worm density")
+                suppressMessages(print(p1))
+                target.trimmer = readline(prompt = "RESPONSE NEEDED: Do you want to adjust any of these peaks?\n     If the black part of the line does not end where you think the population maxed out,\n     enter the number of the facet so you can adjust it.\n     If they all look good, just hit [enter].")
+            } else {
+                usr.input1 = gsub(pattern = c("'|\"|>|<|[|]"),replacement = "", x = usr.input)
+                usr.input2 = strsplit(usr.input1, split = ",")[[1]]
+                usr.min.tm = trimws(usr.input2[1])
+                usr.max.tm = trimws(usr.input2[2])
                 
-                usr.input = readline(prompt = "Trim high part from the LEFT? [YY-MM-DD_HH-MM] for trim point, or [enter] if the LEFT looks good.   ")
-                if(usr.input %in% c("q", "Q", "quit", "QUIT", "Quit")){
-                    write.csv(sd.table.traits, file = save.to, quote = F, row.names = F)
-                    return(sd.table.traits)
+                # check if the format is right
+                while( (is.na(tm(usr.min.tm)) | is.na(tm(usr.max.tm))  & usr.input!="")){
+                    usr.input = readline(prompt = "TRY AGAIN: The format must be <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> (or [enter] for no change).   ")
                 }
-                if(usr.input==""){
-                    ok.to.go.before=TRUE
-                    next
-                }
-                if(usr.input!=""){
-                    # check if the format is right
-                    while(is.na(tm(usr.input)) & usr.input!=""){                
-                        usr.input = readline(prompt = "TRY AGAIN: The format must be YY-MM-DD_HH-MM (or [enter] for no change).   ")
-                    }
-                    if(usr.input %in% c("q", "Q", "quit", "QUIT", "Quit")){
-                        write.csv(sd.table.traits, file = save.to, quote = F, row.names = F)
-                        return(sd.table.traits)
-                    }
-                    if(usr.input == ""){next}
-                    # Once the format is confirmed, re-do the min biz
-                    sd.patch = sd.table %>% filter(grouper==tmp.grouper, 
-                                                   tm(timepoint)>tm(usr.input))
-                    if(!is.na(tmp.trim_after)){ sd.patch = sd.patch %>% filter(tm(timepoint)<tm(tmp.trim_after)) } 
-                    tmp.trim_before = usr.input
-                    
-                    # Rerun the peak and valley finding lines
-                    sd.patch = sd.patch %>% 
-                        group_by(grouper, time.fed) %>%
-                        # Find max sd min, max, values, and timepoints for such
-                        summarise(
-                            sd_peak_value=max(sd[tm(timepoint)>(tm(timepoint[1])+1)], na.rm = T),
-                            sd_time_of_peak=tm(timepoint[which(sd==sd_peak_value&tm(timepoint)>(tm(timepoint[1])+1))][1]),
-                            sd_valley_value=min(min(sd[which(tm(timepoint)<sd_time_of_peak)]), sd_peak_value, na.rm = T),
-                            sd_time_of_valley=tm(tail(timepoint[which(sd==sd_valley_value & tm(timepoint)<=sd_time_of_peak)],n=1))
-                        ) %>%
-                        mutate(hours_to_starve = as.numeric(difftime(sd_time_of_peak, tm(time.fed), units = "hours")))
-                    
-                    # Put these new peak and valley values into the traits table
-                    sd.table.traits[tmp.row,c("sd_peak_value", "sd_time_of_peak", "sd_valley_value", "sd_time_of_valley", "hours_to_starve")] = 
-                        sd.patch[1,c("sd_peak_value", "sd_time_of_peak", "sd_valley_value", "sd_time_of_valley", "hours_to_starve")]
-                    # Put the new trim_befoe value into the meta table
-                    if(!is.na(tm(usr.input))){sd.table.traits[which(sd.table.traits$grouper==tmp.grouper),"trim.before"] = usr.input}
-                }
-            }
-            
-            while(ok.to.go.after==FALSE){
-                # Plot the trace, highlighting what is currently ID'ed as 
-                tmp.min = sd.table.traits$sd_time_of_valley[tmp.row]
-                tmp.max = sd.table.traits$sd_time_of_peak[tmp.row]
-                p = ggplot()+
-                    geom_line(data = sd.table %>% filter(grouper==tmp.grouper), 
-                              aes(x=tm(timepoint), y=sd), color="gray")+
-                    geom_line(data = sd.table %>% filter(grouper==tmp.grouper, tm(timepoint)<=tmp.max, tm(timepoint)>=tmp.min), 
-                              aes(x=tm(timepoint), y=sd), color="black")+
-                    labs(title=tmp.grouper, x="time", y="worm density")
-                print(p)
+
+                # Once the format is confirmed, re-do the min biz
+                sd.patch = sd.table %>% as.data.frame() %>% filter(as.integer(as.factor(image_plate))==target.trimmer, 
+                                                        tm(timepoint)>=tm(usr.min.tm), tm(timepoint)<=tm(usr.max.tm))
+       #         if(!is.na(tmp.trim_after)){ sd.patch = sd.patch %>% filter(tm(timepoint)<tm(tmp.trim_after)) }
+       #         if(!is.na(tmp.trim_after)){ sd.patch = sd.patch %>% filter(tm(timepoint)<tm(tmp.trim_after)) }
+       #         tmp.trim_before = usr.input
                 
-                usr.input = readline(prompt = "Trim high part from the RIGHT? [YY-MM-DD_HH-MM] for trim point, or [enter] if the RIGHT looks good.   ")
-                if(usr.input==""){
-                    ok.to.go.after=TRUE
-                    next
-                }
-                if(usr.input %in% c("q", "Q", "quit", "QUIT", "Quit")){
-                    write.csv(sd.table.traits, file = save.to, quote = F, row.names = F)
-                    return(sd.table.traits)
-                }
-                if(usr.input!=""){
-                    # check if the format is right
-                    while(is.na(tm(usr.input)) & usr.input!=""){                
-                        usr.input = readline(prompt = "TRY AGAIN: The format must be YY-MM-DD_HH-MM (or [enter] for no change).   ")
-                    }
-                    if(usr.input == ""){next}
-                    if(usr.input %in% c("q", "Q", "quit", "QUIT", "Quit")){
-                        write.csv(sd.table.traits, file = save.to, quote = F, row.names = F)
-                        return(sd.table.traits)
-                    }
-                    
-                    # Once the format is confirmed, re-do the min biz
-                    sd.patch = sd.table %>% filter(grouper==tmp.grouper, 
-                                                   tm(timepoint)<tm(usr.input))
-                    if(!is.na(tmp.trim_before)){ sd.patch = sd.patch %>% filter(tm(timepoint)>tm(tmp.trim_before)) } 
-                    
-                    # Rerun the peak and valley finding lines
-                    sd.patch = sd.patch %>% 
-                        group_by(grouper, time.fed) %>%
-                        # Find max sd min, max, values, and timepoints for such
-                        summarise(
-                            sd_peak_value=max(sd[tm(timepoint)>(tm(timepoint[1])+1)], na.rm = T),
-                            sd_time_of_peak=tm(timepoint[which(sd==sd_peak_value&tm(timepoint)>(tm(timepoint[1])+1))][1]),
-                            sd_valley_value=min(min(sd[which(tm(timepoint)<sd_time_of_peak)]), sd_peak_value, na.rm = T),
-                            sd_time_of_valley=tm(tail(timepoint[which(sd==sd_valley_value & tm(timepoint)<=sd_time_of_peak)],n=1))
-                        ) %>%
-                        mutate(hours_to_starve = as.numeric(difftime(sd_time_of_peak, tm(time.fed), units = "hours")))
-                    
-                    # Put these new peak and valley values into the traits table
-                    sd.table.traits[tmp.row,c("sd_peak_value", "sd_time_of_peak", "sd_valley_value", "sd_time_of_valley", "hours_to_starve")] = 
-                        sd.patch[1,c("sd_peak_value", "sd_time_of_peak", "sd_valley_value", "sd_time_of_valley", "hours_to_starve")]
-                    # Put the new trim_after value into the meta table
-                    if(!is.na(tm(usr.input))){sd.table.traits[which(sd.table.traits$grouper==tmp.grouper),"trim.after"] = usr.input}
-                }
+                # Rerun the peak and valley finding lines
+                sd.patch = sd.patch %>%
+                    group_by(image_plate, time_fed) %>%
+                    # Find max sd min, max, values, and timepoints for such
+                    summarise(
+                        sd_peak_value=max(sd[tm(timepoint)>(tm(timepoint[1])+1)], na.rm = T),
+                        sd_time_of_peak=tm(timepoint[which(sd==sd_peak_value&tm(timepoint)>(tm(timepoint[1])+1))][1]),
+                        sd_valley_value=min(min(sd[which(tm(timepoint)<sd_time_of_peak)]), sd_peak_value, na.rm = T),
+                        sd_time_of_valley=tm(tail(timepoint[which(sd==sd_valley_value & tm(timepoint)<=sd_time_of_peak)],n=1))
+                    ) %>%
+                    mutate(hours_to_starve = as.numeric(difftime(sd_time_of_peak, tm(time_fed), units = "hours")))
+                
+                # Put these new peak and valley values into the traits table
+                tmp.row = which(sd.table.traits$image_plate==target.image_plate)
+                sd.table.traits[tmp.row,c("sd_peak_value", "sd_time_of_peak", "sd_valley_value", "sd_time_of_valley", "hours_to_starve")] =
+                    sd.patch[1,c("sd_peak_value", "sd_time_of_peak", "sd_valley_value", "sd_time_of_valley", "hours_to_starve")]
+                # And put the new peak and valley values into the big sd table
+                tmp.row = which(sd.table$image_plate==target.image_plate)
+                sd.table[tmp.row,c("sd_peak_value", "sd_time_of_peak", "sd_valley_value", "sd_time_of_valley", "hours_to_starve")] =
+                    sd.patch[1,c("sd_peak_value", "sd_time_of_peak", "sd_valley_value", "sd_time_of_valley", "hours_to_starve")]
+                # # Put the new trim_befoe value into the meta table
+                # if(!is.na(tm(usr.input))){sd.table.traits[which(sd.table.traits$image_plate==tmp.grouper),"trim_before"] = usr.input}
+                
+                # Replot everyone and ask again
+                p1 = ggplot()+
+                    geom_line(data = sd.table, 
+                              aes(x=tm(timepoint), y=sd, group=sample), color="gray")+
+                    geom_line(data = sd.table %>% filter(tm(timepoint)<=sd_time_of_peak, tm(timepoint)>=sd_time_of_valley), 
+                              aes(x=tm(timepoint), y=sd, group=sample), color="black")+
+                    theme_minimal()+
+                    facet_wrap(~as.integer(as.factor(image_plate)))+
+                    labs(x="time", y="worm density")
+                suppressMessages(print(p1))
+                target.trimmer = readline(prompt = "RESPONSE NEEDED: Do you want to adjust any of these peaks?\n     If the black part of the line does not end where you think the population maxed out,\n     enter the number of the facet so you can adjust it.\n     If they all look good, just hit [enter].")
             }
         }
+        
+            
     }
     
-    sd.table.traits = full_join(sd.table.traits, sd.table %>% select(intersect(c("grouper", "colorer", "filterer", "time.fed", "facet_wrap"), tmp.intersect)) %>% distinct())
+    sd.table.traits = full_join(sd.table.traits, sd.table) %>% select(-timepoint, -path.to.scan, -path.to.crop, -crop.coords, -sd) %>% distinct()
         
     # Save/return the files
     write.csv(sd.table.traits, file = save.to, quote = F, row.names = F)

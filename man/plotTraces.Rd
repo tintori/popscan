@@ -6,8 +6,12 @@
 \usage{
 plotTraces(
   sd.table,
-  exp.design,
+  meta.tts,
   save.to.folder = "./tmp_plots",
+  color.var = "condition",
+  facetwrap.var = "strain",
+  facetrow.var = NA,
+  facetcol.var = NA,
   plot.untrimmed.traces = T,
   plot.trimmed.traces = T,
   plot.ghost.curve = T,
@@ -18,11 +22,19 @@ plotTraces(
 )
 }
 \arguments{
-\item{sd.table}{A table with one row per image captured, with standard deviation of pixel intensity already calculated.}
+\item{sd.table}{A long table with one row per image captured, with standard deviation of pixel intensity already calculated.}
 
-\item{exp.design}{A table with one row per culture/plate/petri dish. Each column adds info about how to group, facet, color, etc the data points.}
+\item{meta.tts}{A short table with one row per culture/plate/petri dish. Should include a time_to_starve column.}
 
 \item{save.to.folder}{The folder where images will be saved. Defaults to "./tmp_plots".}
+
+\item{color.var}{Which column name should determine the color aesthetic. Defaults to "condition".}
+
+\item{facetwrap.var}{Which column name should determine the faceting strategy for a facet wrap. Defaults to "strain".}
+
+\item{facetrow.var}{Which column name should determine the row variable for a facet grid. Defaults to NA.}
+
+\item{facetcol.var}{Which column name should determine the column variable for a facet grid. Defaults to NA,.}
 
 \item{plot.untrimmed.traces}{Plot each entire growth curve. Defaults to TRUE.}
 
@@ -36,7 +48,7 @@ plotTraces(
 
 \item{p.height}{Force plot height. Defaults to NA.}
 
-\item{p.suffix}{If running this multiple ways, include a suffix for the exported files, to distinguish them from each other. Defaults to "" (nothing).}
+\item{p.suffix}{If plotting the same data multiple ways, include a suffix for the exported files, to distinguish each frrom from the others. Defaults to "" (nothing).}
 }
 \description{
 Takes a growth curve table and meta_with_minmax table and outputs an assortment of plots

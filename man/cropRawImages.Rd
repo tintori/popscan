@@ -6,7 +6,6 @@
 \usage{
 cropRawImages(
   exp.design,
-  crop.coords = "crop.coords",
   start.from = NA,
   patch.up = NA,
   path.to.ij.jar = "/Applications/ImageJ.app/Contents/Java/ij.jar"
@@ -14,8 +13,6 @@ cropRawImages(
 }
 \arguments{
 \item{exp.design}{A table with one row per culture/plate/petri dish. Each column adds info about how to group, facet, color, etc the data points.}
-
-\item{crop.coords}{Column of the design table that contains cropping coordinates. Defaults to "crop.coords"}
 
 \item{start.from}{If you started this process earlier and are continuing mid-way, specify the scan.prefix to start with.}
 

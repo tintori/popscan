@@ -6,7 +6,8 @@
 \usage{
 timeToStarve(
   sd.table,
-  inspect.each = F,
+  inspect.all = T,
+  inspect.each = T,
   save.to = "tmp_meta_with_time_to_starve.csv"
 )
 }

@@ -1,9 +1,11 @@
 #' Takes a growth curve table and meta_with_minmax table and outputs an assortment of plots
 #'
-#' @param sd.table A table with one row per image captured, with standard deviation of pixel intensity already calculated.
-#' @param exp.design A table with one row per culture/plate/petri dish. Each column adds info about how to group, facet, color, etc the data points.
+#' @param sd.table A long table with one row per image captured, with standard deviation of pixel intensity already calculated.
+#' @param meta.tts A short table with one row per culture/plate/petri dish. Should include a time_to_starve column.
 #' @param save.to.folder The folder where images will be saved. Defaults to "./tmp_plots".
-#' @param ratio.trait Name of the column which describes the variable used in sensitivity score ratios. Defaults to "colorer", which might be dose, depending on how you set up your meta.
+#' @param color.var Which column name should determine the color aesthetic. Defaults to "condition".
+#' @param facetwrap.var Which column name should determine the faceting strategy for a facet wrap. Defaults to "strain".
+#' @param ratio.trait Name of the column which describes the variable used in sensitivity score ratios. Defaults to "condition", which might be dose, depending on how you set up your meta.
 #' @param plot.by.sens.score Plot ratios by sensitivity. Defaults to TRUE.
 #' @param plot.ctrl.by.exp Plot ctrl values on one axis and experimental values on the other. Defaults to TRUE.
 #' @param wide.view For ctrl-by-exp plot, make the x and y axes limits match, and add a 1:1 reference line. Makes square dotplot. Defaults to TRUE
@@ -11,9 +13,9 @@
 #' @param plot.unfaceted.tts Plot time to starvation, all on one plot, with samples ordered by sensitivity score. Defaults to TRUE.
 #' @param pval.red Whether to color code ratios by statistical significance. Defaults to F - all black dots.
 #' @param pairwise.sens.scores Whether to make a grid plot colored by p-values showing statistical significance of different strains responses to the treatment. Defaults to TRUE.
-#' @param p.width Width of ratio plots. Defaults to 7.
-#' @param p.height Height of ratio plots. Defaults to 5.
-#' @param p.suffix If running this multiple ways, include a suffix for the exported files, to distinguish them from each other. Defaults to "" (nothing).
+#' @param p.width Force ratio plot width. Defaults to 5.
+#' @param p.height Force ratio plot height Defaults to 4.
+#' @param p.suffix If plotting the same data multiple ways, include a suffix for the exported files, to distinguish each frrom from the others. Defaults to "" (nothing).
 #' @import ggplot2
 #' @import dplyr
 #' @import reshape2
@@ -22,9 +24,11 @@
 #' @examples
 #' plotRatios()
 
-plotRatios <- function(sd.table, exp.design, 
+plotRatios <- function(sd.table, meta.tts, 
                        save.to.folder="./tmp_plots", 
-                       ratio.trait="colorer",
+                       color.var = "condition",
+                       facetwrap.var = "strain",
+                       ratio.trait="condition",
                        plot.by.sens.score = TRUE,
                        plot.ctrl.by.exp = TRUE,
                        wide.view = TRUE,
@@ -49,25 +53,36 @@ plotRatios <- function(sd.table, exp.design,
     if(!dir.exists(save.to.folder)){dir.create(save.to.folder)}
     
     # set colors
-    if(length(unique(exp.design$colorer))>2){
+    if(color.var %in% colnames(meta.tts)){
+        meta.tts = meta.tts %>% mutate(colorer = .data[[color.var]])
+    } else { meta.tts = meta.tts %>% mutate(colorer = NA) }
+    
+    if(length(unique(meta.tts$colorer))>2){
         quit("ERROR: I can't handle multiple experimental conditions yet. If you want to make these plots, just give me two treatments you want ratios for.")
     }
+    
+    if(facetwrap.var %in% colnames(meta.tts)){
+        meta.tts = meta.tts %>% mutate(facet_wrap = .data[[facetwrap.var]])
+        # plot.width = ceiling(2*sqrt(length(unique(meta.tts$facet_wrap)))+2)
+        # plot.height = ceiling(2*sqrt(length(unique(meta.tts$facet_wrap))))
+    }
+    
     
     # Make ratio plot
     ratio.table = NULL
     ratio.group = "facet_wrap"
-    if(!is.factor(exp.design[[ratio.trait]])){exp.design[[ratio.trait]] <- as.factor(exp.design[[ratio.trait]])}
-    trait.levels = intersect(levels(exp.design[[ratio.trait]]), exp.design[[ratio.trait]])
+    if(!is.factor(meta.tts[[ratio.trait]])){meta.tts[[ratio.trait]] <- as.factor(meta.tts[[ratio.trait]])}
+    trait.levels = intersect(levels(meta.tts[[ratio.trait]]), meta.tts[[ratio.trait]])
     avg.levels = paste0("avg_", trait.levels)
     sd.levels = paste0("sd_", trait.levels)
     
     ratio.table = sd.table %>% ungroup() %>%
-        left_join(exp.design %>% ungroup()) %>% 
-        filter(filterer==T) %>%   
+        left_join(meta.tts %>% ungroup()) %>% 
+        filter(clean==T, starved == T) %>%   
         select(-c(intersect(c("sd_peak_value", "sd_time_of_peak", "sd_valley_value", "sd_time_of_valley", 
-                              "scan.prefix", "scan.position", "scan.dir", "trim.before", "trim.after","path.to.scan", 
+                              "scan.prefix", "scan.position", "scan.dir", "trim_before", "trim_after","path.to.scan", 
                               "path.to.crop", "timepoint", "sd"), 
-                            c(colnames(sd.table), colnames(exp.design))
+                            c(colnames(sd.table), colnames(meta.tts))
                             ))) %>% distinct()
     ratio.table = ratio.table %>% 
         mutate(!!sym(ratio.trait) := factor(!!sym(ratio.trait)),
@@ -152,9 +167,9 @@ plotRatios <- function(sd.table, exp.design,
     
     if(pairwise.sens.scores){
         
-        tmp.endpoints = exp.design %>% ungroup() %>% filter(filterer==T) %>%
-            select(-c("time.fed", "trim.before", "trim.after", "sample", "sd_peak_value", 
-                      "sd_time_of_peak", "sd_valley_value", "sd_time_of_valley", "filterer"))
+        tmp.endpoints = meta.tts %>% ungroup() %>% filter(clean==T, starved==T) %>%
+            select(-c("time_fed", "trim_before", "trim_after", "sample", "sd_peak_value", 
+                      "sd_time_of_peak", "sd_valley_value", "sd_time_of_valley", "clean", "starved")) %>% distinct()
         
         p.val.table = data.frame(samp1 = character(0), samp2=character(0), p.val = numeric(0))
         for(samp1 in unique(tmp.endpoints$facet_wrap)){
@@ -262,21 +277,21 @@ plotRatios <- function(sd.table, exp.design,
                                             select(facet_wrap) %>% unlist())
         
         plotter.table = sd.table %>%
-            select(grouper, timepoint, sd) %>% left_join(exp.design)
+            select(image_plate, timepoint, sd) %>% left_join(meta.tts)
         if(!"colorer" %in% colnames(plotter.table)){plotter.table = plotter.table %>% mutate(colorer = "NA")}
         if(!"linetyper" %in% colnames(plotter.table)){plotter.table = plotter.table %>% mutate(linetyper = "NA")}
         
         if("facet_wrap" %in% colnames(sd.table)){
-            plot.width = ceiling(2*sqrt(length(unique(exp.design$facet_wrap)))+2)
-            plot.height = ceiling(2*sqrt(length(unique(exp.design$facet_wrap))))
+            plot.width = ceiling(2*sqrt(length(unique(meta.tts$facet_wrap)))+2)
+            plot.height = ceiling(2*sqrt(length(unique(meta.tts$facet_wrap))))
         }
         if("facet_row" %in% colnames(sd.table)){
-            plot.width = ceiling(2*length(unique(exp.design$facet_row))+2)
-            plot.height = ceiling(2*length(unique(exp.design$facet_col)))
+            plot.width = ceiling(2*length(unique(meta.tts$facet_row))+2)
+            plot.height = ceiling(2*length(unique(meta.tts$facet_col)))
         }
         plotter.table = plotter.table %>%
             select(intersect(colnames(plotter.table),
-                             c("grouper", "colorer", "hours_to_starve", "facet_wrap", "facet_row", "facet_col"))) %>%
+                             c("image_plate", "colorer", "hours_to_starve", "facet_wrap", "facet_row", "facet_col"))) %>%
             distinct()
         plotter.table$facet_wrap = factor(plotter.table$facet_wrap,
                                           levels = ratio.table %>% arrange(sens_score) %>%
@@ -284,6 +299,8 @@ plotRatios <- function(sd.table, exp.design,
         ratio.table.long$facet_wrap = factor(ratio.table.long$facet_wrap, 
                                              levels = ratio.table %>% arrange(sens_score) %>%
                                                  select(facet_wrap) %>% unlist())
+        ratio.table.long = ratio.table.long %>% 
+            left_join(plotter.table %>% select(-hours_to_starve))
         
         p = ggplot()+
             geom_segment(data = ratio.table.long, 
@@ -297,7 +314,7 @@ plotRatios <- function(sd.table, exp.design,
                            color=colorer, 
                            group = colorer),
                        size=3, position = position_dodge(width = .25))+
-            scale_color_manual(values = c("#4d9221", "#c51b7d"), limits=unique(exp.design$colorer))+
+            scale_color_manual(values = c("#4d9221", "#c51b7d"), limits=unique(meta.tts$colorer))+
             geom_point(data = plotter.table,
                        aes(x=facet_wrap,
                            y=hours_to_starve,

@@ -14,9 +14,9 @@ pixelTables(
 \arguments{
 \item{exp.design}{A table with one row per culture/plate/petri dish. Each column adds info about how to group, facet, color, etc the data points.}
 
-\item{start.from}{If you started this process earlier and are continuing mid-way, specify the scan.prefix to start with.}
+\item{start.from}{If you started this process earlier and are continuing mid-way, specify the image_plate to start with.}
 
-\item{patch.up}{If you did this process already but want to change the crop for one plate, specify the scan.prefix of the plate.}
+\item{patch.up}{If you did this process already but want to change the crop for one plate, specify the image_plate of the plate.}
 
 \item{path.to.ij.jar}{Location of imageJ jar file. Defaults to "/Applications/ImageJ.app/Contents/Java/ij.jar".}
 }
