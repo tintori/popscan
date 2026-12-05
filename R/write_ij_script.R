@@ -74,11 +74,16 @@ ins = getArgument;
 in_list = split(ins," ");
 infile = in_list[0];
 crop_name = in_list[1];
+starter_coord_1 = in_list[2];
+starter_coord_2 = in_list[3];
+starter_coord_3 = in_list[4];
+starter_coord_4 = in_list[5];
 
 open(infile);
 
 setTool("oval");
-waitForUser("Drag selection oval over crop region for\\nplate "+crop_name+" on this image, then click \'OK\'.\\n\\nTo exit, click OK without making a selection.");
+makeOval(starter_coord_1, starter_coord_2, starter_coord_3, starter_coord_4);
+waitForUser("Drag selection oval over crop region for:\\n\\n - plate "+crop_name+" - \\n\\non this image, then click \'OK\'.\\n\\nTo exit, click OK without making a selection.");
 getSelectionBounds(x, y, width, height);
 
 print(x, y, width, height);

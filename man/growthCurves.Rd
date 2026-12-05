@@ -9,7 +9,7 @@ growthCurves(
   start.from = NA,
   patch.up = NA,
   remove.minimum = F,
-  save.to = "./tmp_standard_deviations.csv",
+  save.to.file = "./tmp_standard_deviations.csv",
   skip.filtereds = TRUE
 )
 }
@@ -18,7 +18,7 @@ growthCurves(
 
 \item{remove.minimum}{For each pixel intensity, option to subtract the smallest frequency in the series from all images in the series. This may reduce background and improve contrast. Defaults to FALSE.}
 
-\item{save.to}{Location where standard deviation file will be saved. Defaults to "./tmp_standard_deviations.csv".}
+\item{save.to.file}{Location where standard deviation file will be saved. Defaults to "./tmp_standard_deviations.csv".}
 }
 \description{
 This function opens tables with pixel intensity information, and calculates standard deviation, to represent worm density.

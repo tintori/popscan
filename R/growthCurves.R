@@ -3,7 +3,7 @@
 #' This function opens tables with pixel intensity information, and calculates standard deviation, to represent worm density.
 #' @param exp.design The metadata table with one row per culture/plate/petri dish.
 #' @param remove.minimum For each pixel intensity, option to subtract the smallest frequency in the series from all images in the series. This may reduce background and improve contrast. Defaults to FALSE.
-#' @param save.to Location where standard deviation file will be saved. Defaults to "./tmp_standard_deviations.csv".
+#' @param save.to.file Location where standard deviation file will be saved. Defaults to "./tmp_standard_deviations.csv".
 #' @import dplyr
 #' @export
 #' @examples
@@ -12,9 +12,14 @@
 growthCurves <- function(exp.design, 
                          start.from = NA, patch.up = NA, 
                          remove.minimum = F,
-                         save.to = "./tmp_standard_deviations.csv",
+                         save.to.file = "./tmp_standard_deviations.csv",
                          skip.filtereds = TRUE){
     library(dplyr)
+
+    # Make sure "save.to.file" is a file and not a directory
+    if(substr(save.to.file, nchar(save.to.file), nchar(save.to.file))=="/"){save.to.file = paste0(save.to.file, "tmp_standard_deviations.csv")}
+    if(dir.exist(save.to.file)){save.to.file = paste0(save.to.file, "/tmp_standard_deviations.csv")}
+    write("", save.to.file)
 
     # Load data
     print("LOADING DATA")
@@ -84,7 +89,7 @@ growthCurves <- function(exp.design,
     # Get the NA rows back in there
     summary.sd = full_join(summary.sd, exp.design)
     
-    if(!is.na(save.to)){write.csv(summary.sd, file = save.to, quote = F, row.names = F)}
+    if(!is.na(save.to.file)){write.csv(summary.sd, file = save.to.file, quote = F, row.names = F)}
     return(summary.sd)
 }
 

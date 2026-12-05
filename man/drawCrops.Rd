@@ -8,7 +8,7 @@ drawCrops(
   exp.design,
   start.from = NA,
   patch.up = NA,
-  save.to = "./tmp_meta_with_crop_coords.csv",
+  save.to.file = "./tmp_meta_with_crop_coords.csv",
   path.to.ij.jar = "/Applications/ImageJ.app/Contents/Java/ij.jar"
 )
 }
@@ -19,7 +19,7 @@ drawCrops(
 
 \item{patch.up}{If you did this process already but want to change the crop for one plate, specify the image_strip of the plate.}
 
-\item{save.to}{Location where crop coordinates will be saved. Defaults to "./tmp_meta_with_crop_coords.csv"}
+\item{save.to.file}{Location where crop coordinates will be saved. Defaults to "./tmp_meta_with_crop_coords.csv"}
 
 \item{path.to.ij.jar}{Location of imageJ jar file. Defaults to "/Applications/ImageJ.app/Contents/Java/ij.jar".}
 }

@@ -8,7 +8,7 @@ timeToStarve(
   sd.table,
   inspect.all = T,
   inspect.each = T,
-  save.to = "tmp_meta_with_time_to_starve.csv"
+  save.to.file = "./tmp_meta_with_time_to_starve.csv"
 )
 }
 \arguments{
@@ -16,7 +16,7 @@ timeToStarve(
 
 \item{inspect.each}{Allows you to inspect each trace by eye to make sure the min and max points of the growth curve are correctly IDed, and edit the "trim_before" and "trim_after" specifications, if not.}
 
-\item{save.to}{Location to save the new meta file, now with peak and valley values, and edited trim_before and trim_afters. Defaults to "./tmp_meta_with_time_to_starve.csv"}
+\item{save.to.file}{Location to save the new meta file, now with peak and valley values, and edited trim_before and trim_afters. Defaults to "./tmp_meta_with_time_to_starve.csv"}
 }
 \description{
 This function accepts a table with a "sd" value (standard deviation of pixel intensity) for each image captured in a time course. It finds the peak and calculates the time of starvation.

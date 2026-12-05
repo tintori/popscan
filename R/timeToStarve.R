@@ -3,7 +3,7 @@
 #' This function accepts a table with a "sd" value (standard deviation of pixel intensity) for each image captured in a time course. It finds the peak and calculates the time of starvation.
 #' @param sd.table A table with one row per image captured, with standard deviation of pixel intensity already calculated.
 #' @param inspect.each Allows you to inspect each trace by eye to make sure the min and max points of the growth curve are correctly IDed, and edit the "trim_before" and "trim_after" specifications, if not.
-#' @param save.to Location to save the new meta file, now with peak and valley values, and edited trim_before and trim_afters. Defaults to "./tmp_meta_with_time_to_starve.csv"
+#' @param save.to.file Location to save the new meta file, now with peak and valley values, and edited trim_before and trim_afters. Defaults to "./tmp_meta_with_time_to_starve.csv"
 #' @import dplyr
 #' @export
 #' @examples
@@ -12,9 +12,14 @@
 timeToStarve <- function(sd.table, 
                          inspect.all = T,
                          inspect.each = T, 
-                         save.to = "tmp_meta_with_time_to_starve.csv"){
+                         save.to.file = "./tmp_meta_with_time_to_starve.csv"){
     library(dplyr)
     
+    # Make sure "save.to.file" is a file and not a directory
+    if(substr(save.to.file, nchar(save.to.file), nchar(save.to.file))=="/"){save.to.file = paste0(save.to.file, "tmp_meta_with_time_to_starve.csv")}
+    if(dir.exist(save.to.file)){save.to.file = paste0(save.to.file, "/tmp_meta_with_time_to_starve.csv")}
+    write("", save.to.file)
+
     # find the max, min before the max, and time to starve
     sd.table.traits = sd.table
 
@@ -194,7 +199,7 @@ timeToStarve <- function(sd.table,
     sd.table.traits = full_join(sd.table.traits, sd.table) %>% select(-timepoint, -path.to.scan, -path.to.crop, -crop.coords, -sd) %>% distinct()
         
     # Save/return the files
-    write.csv(sd.table.traits, file = save.to, quote = F, row.names = F)
+    write.csv(sd.table.traits, file = save.to.file, quote = F, row.names = F)
     return(sd.table.traits)
 }
 
