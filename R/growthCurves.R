@@ -18,7 +18,7 @@ growthCurves <- function(exp.design,
 
     # Make sure "save.to.file" is a file and not a directory
     if(substr(save.to.file, nchar(save.to.file), nchar(save.to.file))=="/"){save.to.file = paste0(save.to.file, "tmp_standard_deviations.csv")}
-    if(dir.exist(save.to.file)){save.to.file = paste0(save.to.file, "/tmp_standard_deviations.csv")}
+    if(dir.exists(save.to.file)){save.to.file = paste0(save.to.file, "/tmp_standard_deviations.csv")}
     write("", save.to.file)
 
     # Load data

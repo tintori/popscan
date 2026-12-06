@@ -20,7 +20,7 @@ drawCrops <- function(exp.design,
 
     # Make sure "save.to.file" is a file and not a directory
     if(substr(save.to.file, nchar(save.to.file), nchar(save.to.file))=="/"){save.to.file = paste0(save.to.file, "tmp_meta_with_crop_coords.csv")}
-    if(dir.exist(save.to.file)){save.to.file = paste0(save.to.file, "/tmp_meta_with_crop_coords.csv")}
+    if(dir.exists(save.to.file)){save.to.file = paste0(save.to.file, "/tmp_meta_with_crop_coords.csv")}
     write("", save.to.file)
 
     # Make imageJ macro
