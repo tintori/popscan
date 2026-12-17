@@ -98,6 +98,7 @@ timeToStarve <- function(sd.table,
     # If option to inspect each by eye is selected, run through each sample
     sd.table = full_join(sd.table, sd.table.traits) %>% filter(tm(timepoint)>tm(min.tm),
                                                                tm(timepoint)<tm(max.tm)) %>% 
+        ungroup() %>%
         mutate(numb = as.integer(as.factor(image_plate)))
     if(inspect.each==T){
         p1 = ggplot()+
