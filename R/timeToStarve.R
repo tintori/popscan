@@ -116,13 +116,13 @@ timeToStarve <- function(sd.table,
         while(target.trimmer!=""){
             target.trimmer = as.integer(target.trimmer)
             target.image_plate = sd.table %>% as.data.frame() %>%
-                filter(as.integer(as.factor(image_plate))==target.trimmer) %>%
+                filter(numb==target.trimmer) %>%
                 select(image_plate) %>% distinct() %>% unlist()
             
             p2 = ggplot()+
-                geom_line(data = sd.table %>% as.data.frame() %>% filter(as.integer(as.factor(image_plate))==target.trimmer), 
+                geom_line(data = sd.table %>% as.data.frame() %>% filter(numb==target.trimmer), 
                           aes(x=tm(timepoint), y=sd, group=sample), color="gray")+
-                geom_line(data = sd.table %>% as.data.frame() %>% filter(as.integer(as.factor(image_plate))==target.trimmer,
+                geom_line(data = sd.table %>% as.data.frame() %>% filter(numb==target.trimmer,
                                                      tm(timepoint)<=sd_time_of_peak, tm(timepoint)>=sd_time_of_valley), 
                           aes(x=tm(timepoint), y=sd, group=sample), color="black")+
                 theme_minimal()+
@@ -130,12 +130,12 @@ timeToStarve <- function(sd.table,
             suppressMessages(print(p2) )
             
             min.tm = sd.table %>% as.data.frame() %>%
-                filter(as.integer(as.factor(image_plate))==target.trimmer) %>%
+                filter(numb==target.trimmer) %>%
                 arrange(tm(timepoint)) %>% slice(1) %>%
                 mutate(min = max(tm(timepoint), tm(trim_before), na.rm = T)) %>% select(min) %>% untm()
             min.tm = min.tm[1,1]
             max.tm = sd.table %>% as.data.frame() %>%
-                filter(as.integer(as.factor(image_plate))==target.trimmer) %>%
+                filter(numb==target.trimmer) %>%
                 arrange(desc(tm(timepoint))) %>% slice(1) %>%
                 mutate(max = min(tm(timepoint), tm(trim_after), na.rm = T)) %>% select(max) %>% untm()
             max.tm = max.tm[1,1]
@@ -156,8 +156,8 @@ timeToStarve <- function(sd.table,
                 suppressMessages(print(p1))
                 target.trimmer = readline(prompt = "RESPONSE NEEDED: Do you want to adjust any of these peaks?\n     If the black part of the line does not end where you think the population maxed out,\n     enter the number of the facet so you can adjust it.\n     If they all look good, just hit [enter].")
             } else if(usr.input %in% c("x", "X")){
-                sd.table = sd.table %>% as.data.frame() %>%
-                    filter(as.integer(as.factor(image_plate))!=target.trimmer)
+                sd.table = sd.table %>% 
+                    filter(numb!=target.trimmer)
                 p1 = ggplot()+
                     geom_line(data = sd.table, 
                               aes(x=tm(timepoint), y=sd, group=sample), color="gray")+
@@ -180,7 +180,7 @@ timeToStarve <- function(sd.table,
                 }
 
                 # Once the format is confirmed, re-do the min biz
-                sd.patch = sd.table %>% as.data.frame() %>% filter(as.integer(as.factor(image_plate))==target.trimmer, 
+                sd.patch = sd.table %>% as.data.frame() %>% filter(numb==target.trimmer, 
                                                         tm(timepoint)>=tm(usr.min.tm), tm(timepoint)<=tm(usr.max.tm))
        #         if(!is.na(tmp.trim_after)){ sd.patch = sd.patch %>% filter(tm(timepoint)<tm(tmp.trim_after)) }
        #         if(!is.na(tmp.trim_after)){ sd.patch = sd.patch %>% filter(tm(timepoint)<tm(tmp.trim_after)) }
