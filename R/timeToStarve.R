@@ -54,9 +54,21 @@ timeToStarve <- function(sd.table,
         p = ggplot(sd.table.traits, aes(x=tm(timepoint), y=sd, group=sample, color = strain))+geom_line()+theme_minimal()
         print(p)
 
-        usr.input = readline(prompt = "RESPONSE NEEDED: Good?\n     If yes, type Y and hit [enter].\n     If no because you want to keep trimming, type anything else.\n     If no because you've overtrimmed, cancel out and try again.")
-        if(toupper(usr.input) %in% c("Y", "YES")){
+        usr.input = readline(prompt = "RESPONSE NEEDED: Good?\n     If yes, hit [enter].\n     If no because you want to keep trimming, type a new range and hit [enter].\n     If no because you've overtrimmed, cancel out and try again.")
+        if(usr.input==""){
             inspect.all = F
+        } else {
+            usr.input = gsub(pattern = c("'|\"|>|<|[|]"),replacement = "", x = usr.input)
+            usr.input = strsplit(usr.input, split = ",")[[1]]
+            min.tm = trimws(usr.input[1])
+            max.tm = trimws(usr.input[2])
+            
+            old.rowcount = nrow(sd.table.traits)
+            sd.table.traits = sd.table.traits %>%
+                filter(tm(timepoint)>tm(min.tm),
+                       tm(timepoint)<tm(max.tm))
+            new.rowcount = nrow(sd.table.traits)
+            print(paste0("That cleared ", old.rowcount-new.rowcount, " rows of data out of ", old.rowcount))
         }
     }
     
@@ -85,12 +97,13 @@ timeToStarve <- function(sd.table,
     
     # If option to inspect each by eye is selected, run through each sample
     sd.table = full_join(sd.table, sd.table.traits) %>% filter(tm(timepoint)>tm(min.tm),
-                                                               tm(timepoint)<tm(max.tm))
+                                                               tm(timepoint)<tm(max.tm)) %>% 
+        mutate(numb = as.integer(as.factor(image_plate)))
     if(inspect.each==T){
         p1 = ggplot()+
-            geom_line(data = sd.table %>% mutate(numb = as.integer(as.factor(image_plate))), 
+            geom_line(data = sd.table, 
                    aes(x=tm(timepoint), y=sd, group=sample), color="gray")+
-            geom_line(data = sd.table %>% mutate(numb = as.integer(as.factor(image_plate))) %>% 
+            geom_line(data = sd.table %>% 
                           filter(tm(timepoint)<=sd_time_of_peak, tm(timepoint)>=sd_time_of_valley), 
                       aes(x=tm(timepoint), y=sd, group=sample), color="black")+
             theme_minimal()+
