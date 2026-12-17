@@ -126,7 +126,9 @@ timeToStarve <- function(sd.table,
                                                      tm(timepoint)<=sd_time_of_peak, tm(timepoint)>=sd_time_of_valley), 
                           aes(x=tm(timepoint), y=sd, group=sample), color="black")+
                 theme_minimal()+
-                labs(x="time", y="worm density", title=target.trimmer)
+                labs(x="time", y="worm density", title=paste0(target.trimmer, " - ", 
+                                                              data = sd.table %>% filter(numb==target.trimmer) %>% 
+                                                                  select(image_plate) %>% distinct() %>% as.character()))
             suppressMessages(print(p2) )
             
             min.tm = sd.table %>% as.data.frame() %>%
@@ -145,16 +147,7 @@ timeToStarve <- function(sd.table,
                                                  "     - If you want to remove this sample entirely, enter 'x'.\n",
                                                  "     - Otherwise hit [enter] and the default will be '", min.tm, ", ", max.tm, "'"))
             if(usr.input==""){
-                p1 = ggplot()+
-                    geom_line(data = sd.table, 
-                              aes(x=tm(timepoint), y=sd, group=sample), color="gray")+
-                    geom_line(data = sd.table %>% filter(tm(timepoint)<=sd_time_of_peak, tm(timepoint)>=sd_time_of_valley), 
-                              aes(x=tm(timepoint), y=sd, group=sample), color="black")+
-                    theme_minimal()+
-                    facet_wrap(~numb)+
-                    labs(x="time", y="worm density")
-                suppressMessages(print(p1))
-                target.trimmer = readline(prompt = "RESPONSE NEEDED: Do you want to adjust any of these peaks?\n     If the black part of the line does not end where you think the population maxed out,\n     enter the number of the facet so you can adjust it.\n     If they all look good, just hit [enter].")
+                target.trimmer==""
             } else if(usr.input %in% c("x", "X")){
                 sd.table = sd.table %>% 
                     filter(numb!=target.trimmer)
@@ -168,7 +161,9 @@ timeToStarve <- function(sd.table,
                     labs(x="time", y="worm density")
                 suppressMessages(print(p1))
                 target.trimmer = readline(prompt = "RESPONSE NEEDED: Do you want to adjust any of these peaks?\n     If the black part of the line does not end where you think the population maxed out,\n     enter the number of the facet so you can adjust it.\n     If they all look good, just hit [enter].")
-            } else {
+                target.trimmer=""
+            } 
+            while(usr.input!=""){
                 usr.input1 = gsub(pattern = c("'|\"|>|<|[|]"),replacement = "", x = usr.input)
                 usr.input2 = strsplit(usr.input1, split = ",")[[1]]
                 usr.min.tm = trimws(usr.input2[1])
@@ -210,16 +205,33 @@ timeToStarve <- function(sd.table,
                 # if(!is.na(tm(usr.input))){sd.table.traits[which(sd.table.traits$image_plate==tmp.grouper),"trim_before"] = usr.input}
                 
                 # Replot everyone and ask again
-                p1 = ggplot()+
-                    geom_line(data = sd.table, 
+                p2 = ggplot()+
+                    geom_line(data = sd.table %>% as.data.frame() %>% filter(numb==target.trimmer), 
                               aes(x=tm(timepoint), y=sd, group=sample), color="gray")+
-                    geom_line(data = sd.table %>% filter(tm(timepoint)<=sd_time_of_peak, tm(timepoint)>=sd_time_of_valley), 
+                    geom_line(data = sd.table %>% as.data.frame() %>% filter(numb==target.trimmer,
+                                                                             tm(timepoint)<=sd_time_of_peak, tm(timepoint)>=sd_time_of_valley), 
                               aes(x=tm(timepoint), y=sd, group=sample), color="black")+
                     theme_minimal()+
-                    facet_wrap(~numb)+
-                    labs(x="time", y="worm density")
-                suppressMessages(print(p1))
-                target.trimmer = readline(prompt = "RESPONSE NEEDED: Do you want to adjust any of these peaks?\n     If the black part of the line does not end where you think the population maxed out,\n     enter the number of the facet so you can adjust it.\n     If they all look good, just hit [enter].")
+                    labs(x="time", y="worm density", title=paste0(target.trimmer, " - ", 
+                                                                  data = sd.table %>% filter(numb==target.trimmer) %>% 
+                                                                      select(image_plate) %>% distinct() %>% as.character()))
+                suppressMessages(print(p2) )
+                
+                min.tm = sd.table %>% as.data.frame() %>%
+                    filter(numb==target.trimmer) %>%
+                    arrange(tm(timepoint)) %>% slice(1) %>%
+                    mutate(min = max(tm(timepoint), tm(trim_before), na.rm = T)) %>% select(min) %>% untm()
+                min.tm = min.tm[1,1]
+                max.tm = sd.table %>% as.data.frame() %>%
+                    filter(numb==target.trimmer) %>%
+                    arrange(desc(tm(timepoint))) %>% slice(1) %>%
+                    mutate(max = min(tm(timepoint), tm(trim_after), na.rm = T)) %>% select(max) %>% untm()
+                max.tm = max.tm[1,1]
+                
+                usr.input = readline(prompt = paste0("RESPONSE NEEDED: Do you want to clip the ends?\n",
+                                                     "     - If so, write a new range in <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> format.\n",
+                                                     "     - If you want to remove this sample entirely, enter 'x'.\n",
+                                                     "     - Otherwise hit [enter] and the default will be '", min.tm, ", ", max.tm, "'"))
             }
         }
         
@@ -227,6 +239,10 @@ timeToStarve <- function(sd.table,
     }
     
     sd.table.traits = full_join(sd.table.traits, sd.table) %>% select(-timepoint, -path.to.scan, -path.to.crop, -crop.coords, -sd) %>% distinct()
+    
+    sd.table.traits = sd.table.traits %>%
+        mutate(hours_to_starve = case_when(is.na(plate) ~ NA,
+                                           .default = hours_to_starve))
         
     # Save/return the files
     write.csv(sd.table.traits, file = save.to.file, quote = F, row.names = F)
