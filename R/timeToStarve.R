@@ -151,7 +151,7 @@ timeToStarve <- function(sd.table,
                     geom_line(data = sd.table %>% filter(tm(timepoint)<=sd_time_of_peak, tm(timepoint)>=sd_time_of_valley), 
                               aes(x=tm(timepoint), y=sd, group=sample), color="black")+
                     theme_minimal()+
-                    facet_wrap(~as.integer(as.factor(image_plate)))+
+                    facet_wrap(~numb)+
                     labs(x="time", y="worm density")
                 suppressMessages(print(p1))
                 target.trimmer = readline(prompt = "RESPONSE NEEDED: Do you want to adjust any of these peaks?\n     If the black part of the line does not end where you think the population maxed out,\n     enter the number of the facet so you can adjust it.\n     If they all look good, just hit [enter].")
@@ -164,7 +164,7 @@ timeToStarve <- function(sd.table,
                     geom_line(data = sd.table %>% filter(tm(timepoint)<=sd_time_of_peak, tm(timepoint)>=sd_time_of_valley), 
                               aes(x=tm(timepoint), y=sd, group=sample), color="black")+
                     theme_minimal()+
-                    facet_wrap(~as.integer(as.factor(image_plate)))+
+                    facet_wrap(~numb)+
                     labs(x="time", y="worm density")
                 suppressMessages(print(p1))
                 target.trimmer = readline(prompt = "RESPONSE NEEDED: Do you want to adjust any of these peaks?\n     If the black part of the line does not end where you think the population maxed out,\n     enter the number of the facet so you can adjust it.\n     If they all look good, just hit [enter].")
