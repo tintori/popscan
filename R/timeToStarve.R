@@ -28,10 +28,10 @@ timeToStarve <- function(sd.table,
         p = ggplot(sd.table.traits, aes(x=tm(timepoint), y=sd, group=sample, color = strain))+geom_line()+theme_minimal()
         print(p)
 
-        min.tm = sd.table.traits$timepoint[which(tm(sd.table.traits$timepoint) == min(tm(sd.table.traits$timepoint)))[1]]
-        max.tm = sd.table.traits$timepoint[which(tm(sd.table.traits$timepoint) == max(tm(sd.table.traits$timepoint)))[1]]
+        min.tm = sd.table.traits$timepoint[which(tm(sd.table.traits$timepoint) == min(tm(sd.table.traits$timepoint), na.rm = T))[1]]
+        max.tm = sd.table.traits$timepoint[which(tm(sd.table.traits$timepoint) == max(tm(sd.table.traits$timepoint), na.rm = T))[1]]
 
-        usr.input = readline(prompt = paste0("RESPONSE NEEDED: Do you want to clip the ends?\n",
+        usr.input = readline(prompt = paste0("RESPONSE NEEDED: Do you want to trim ends off of ALL samples?\n",
                                         "     If so, write a new range in <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> format.\n",
                                         "     Otherwise hit [enter] and the default will be '", min.tm, ", ", max.tm, "'"))
         if(usr.input==""){
@@ -84,15 +84,17 @@ timeToStarve <- function(sd.table,
         mutate(hours_to_starve = as.numeric(difftime(sd_time_of_peak, tm(time_fed), units = "hours")))
     
     # If option to inspect each by eye is selected, run through each sample
-    sd.table = full_join(sd.table, sd.table.traits)
+    sd.table = full_join(sd.table, sd.table.traits) %>% filter(tm(timepoint)>tm(min.tm),
+                                                               tm(timepoint)<tm(max.tm))
     if(inspect.each==T){
         p1 = ggplot()+
-            geom_line(data = sd.table, 
+            geom_line(data = sd.table %>% mutate(numb = as.integer(as.factor(image_plate))), 
                    aes(x=tm(timepoint), y=sd, group=sample), color="gray")+
-            geom_line(data = sd.table %>% filter(tm(timepoint)<=sd_time_of_peak, tm(timepoint)>=sd_time_of_valley), 
+            geom_line(data = sd.table %>% mutate(numb = as.integer(as.factor(image_plate))) %>% 
+                          filter(tm(timepoint)<=sd_time_of_peak, tm(timepoint)>=sd_time_of_valley), 
                       aes(x=tm(timepoint), y=sd, group=sample), color="black")+
             theme_minimal()+
-            facet_wrap(~as.integer(as.factor(image_plate)))+
+            facet_wrap(~numb)+
             labs(x="time", y="worm density")
         suppressMessages(print(p1))
         target.trimmer = readline(prompt = "RESPONSE NEEDED: Do you want to adjust any of these peaks?\n     If the black part of the line does not end where you think the population maxed out,\n     enter the number of the facet so you can adjust it.\n     If they all look good, just hit [enter].")
@@ -125,9 +127,23 @@ timeToStarve <- function(sd.table,
             max.tm = max.tm[1,1]
 
             usr.input = readline(prompt = paste0("RESPONSE NEEDED: Do you want to clip the ends?\n",
-                                                 "     If so, write a new range in <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> format.\n",
-                                                 "     Otherwise hit [enter] and the default will be '", min.tm, ", ", max.tm, "'"))
+                                                 "     - If so, write a new range in <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> format.\n",
+                                                 "     - If you want to remove this sample entirely, enter 'x'.\n",
+                                                 "     - Otherwise hit [enter] and the default will be '", min.tm, ", ", max.tm, "'"))
             if(usr.input==""){
+                p1 = ggplot()+
+                    geom_line(data = sd.table, 
+                              aes(x=tm(timepoint), y=sd, group=sample), color="gray")+
+                    geom_line(data = sd.table %>% filter(tm(timepoint)<=sd_time_of_peak, tm(timepoint)>=sd_time_of_valley), 
+                              aes(x=tm(timepoint), y=sd, group=sample), color="black")+
+                    theme_minimal()+
+                    facet_wrap(~as.integer(as.factor(image_plate)))+
+                    labs(x="time", y="worm density")
+                suppressMessages(print(p1))
+                target.trimmer = readline(prompt = "RESPONSE NEEDED: Do you want to adjust any of these peaks?\n     If the black part of the line does not end where you think the population maxed out,\n     enter the number of the facet so you can adjust it.\n     If they all look good, just hit [enter].")
+            } else if(usr.input %in% c("x", "X")){
+                sd.table = sd.table %>% as.data.frame() %>%
+                    filter(as.integer(as.factor(image_plate))!=target.trimmer)
                 p1 = ggplot()+
                     geom_line(data = sd.table, 
                               aes(x=tm(timepoint), y=sd, group=sample), color="gray")+
