@@ -26,16 +26,16 @@ timeToStarve <- function(sd.table,
     # make some functions
     prompt_for_target_trimmer = function(){
         message(paste0("RESPONSE NEEDED: Do you want to adjust any of these peaks?\n",
-                       "\tIf the black part of the line does not end where you think the population maxed out,\n",
-                       "\tenter the number of the facet so you can adjust it.\n",
-                       "\tIf they all look good, just hit [enter]."))
+                       "\t- If the black part of the line does not end\n\t\twhere you think the population maxed out,\n",
+                       "\t\tenter the number of the facet so you can adjust it.\n",
+                       "\t- If they all look good, just hit [enter]."))
         readline(prompt = "Your response:   ")}
     prompt_for_trimming_onefer = function(){
         message(paste0("RESPONSE NEEDED: Do you want to clip the ends?\n",
-                       "\t- <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> - to define a new range\n",
-                       "\t- [enter] - to keep '", min.tm, ", ", max.tm, "'\n",
+                       "\t- If yes, enter a new range as <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm>\n",
+                       "\t- [enter] - to keep the current '", min.tm, ", ", max.tm, "'\n",
                        "\t- 'x' - to delete this sample\n",
-                       "\t- 'n' - to accept and move to the next sample\n",
+                       "\t- 'n' - to keep as is and load the next sample\n",
                        "\t- 'xn' - to delete this sample and load the next."))
         readline(prompt = "Your response:   ")}
 
@@ -48,8 +48,8 @@ timeToStarve <- function(sd.table,
         max.tm = sd.table.traits$timepoint[which(tm(sd.table.traits$timepoint) == max(tm(sd.table.traits$timepoint), na.rm = T))[1]]
 
         message(paste0("RESPONSE NEEDED: Do you want to trim ends off of ALL samples?\n",
-                       "     If so, write a new range in <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> format.\n",
-                       "     Or hit [enter] and the default will be '", min.tm, ", ", max.tm, "'"))
+                       "     - If so, write a new range in <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> format.\n",
+                       "     - If not, press [enter] and the range will stay '", min.tm, ", ", max.tm, "'"))
         trim.all = readline(prompt = "Your response:   ")
         if(trim.all==""){
             inspect.all = F
@@ -72,9 +72,9 @@ timeToStarve <- function(sd.table,
         print(p)
         
         message(paste0("RESPONSE NEEDED: Good?\n",
-                       "\tIf yes, hit [enter].\n",
-                       "\tIf no because you want to keep trimming, type a new range and hit [enter].\n",
-                       "\tIf no because you've overtrimmed, cancel out and try again."))
+                       "\t- If yes, hit [enter].\n",
+                       "\t- If no because you want to keep trimming, type a new range and hit [enter].\n",
+                       "\t- If no because you've overtrimmed, cancel out and try again."))
 
         check.trim.all = readline(prompt = "Your response:   ")
         
@@ -208,16 +208,6 @@ timeToStarve <- function(sd.table,
             } else if(tolower(onefer.clip) %in% c("xn", "nx")){
                 sd.table = sd.table %>% 
                     filter(numb!=target.trimmer)
-                p1 = ggplot()+
-                    geom_line(data = sd.table, 
-                              aes(x=tm(timepoint), y=sd, group=sample), color="gray")+
-                    geom_line(data = sd.table %>% filter(tm(timepoint)<=sd_time_of_peak, tm(timepoint)>=sd_time_of_valley), 
-                              aes(x=tm(timepoint), y=sd, group=sample), color="black")+
-                    theme_minimal()+
-                    facet_wrap(~numb, scales = "free")+
-                    labs(x="time", y="worm density") + theme(axis.text = element_blank())
-                suppressMessages(print(p1))
-
                 if(target.trimmer ==  max(sd.table$numb, na.rm = T)){ # if we're already at the last one
                     target.trimmer = prompt_for_target_trimmer()
                 } 
