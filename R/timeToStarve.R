@@ -184,6 +184,7 @@ timeToStarve <- function(sd.table,
                     facet_wrap(~numb, scales = "free")+
                     labs(x="time", y="worm density") + theme(axis.text = element_blank())
                 suppressMessages(print(p1))
+                onefer.clip=""
                 
                 target.trimmer = prompt_for_target_trimmer()
             } 
