@@ -194,16 +194,13 @@ timeToStarve <- function(sd.table,
                 usr.max.tm = trimws(usr.input2[2])
                 
                 # check if the format is right
-                while( (is.na(tm(usr.min.tm)) | is.na(tm(usr.max.tm))  & usr.input!="")){
-                    usr.input = readline(prompt = "TRY AGAIN: The format must be <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> (or [enter] for no change).   ")
+                while( (is.na(tm(usr.min.tm)) | is.na(tm(usr.max.tm))  & onefer.clip!="")){
+                    onefer.clip = readline(prompt = "TRY AGAIN: The format must be <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> (or [enter] for no change).   ")
                 }
 
                 # Once the format is confirmed, re-do the min biz
                 sd.patch = sd.table %>% as.data.frame() %>% filter(numb==target.trimmer, 
                                                         tm(timepoint)>=tm(usr.min.tm), tm(timepoint)<=tm(usr.max.tm))
-       #         if(!is.na(tmp.trim_after)){ sd.patch = sd.patch %>% filter(tm(timepoint)<tm(tmp.trim_after)) }
-       #         if(!is.na(tmp.trim_after)){ sd.patch = sd.patch %>% filter(tm(timepoint)<tm(tmp.trim_after)) }
-       #         tmp.trim_before = usr.input
                 
                 # Rerun the peak and valley finding lines
                 sd.patch = sd.patch %>%
@@ -225,8 +222,6 @@ timeToStarve <- function(sd.table,
                 tmp.row = which(sd.table$image_plate==target.image_plate)
                 sd.table[tmp.row,c("sd_peak_value", "sd_time_of_peak", "sd_valley_value", "sd_time_of_valley", "hours_to_starve")] =
                     sd.patch[1,c("sd_peak_value", "sd_time_of_peak", "sd_valley_value", "sd_time_of_valley", "hours_to_starve")]
-                # # Put the new trim_befoe value into the meta table
-                # if(!is.na(tm(usr.input))){sd.table.traits[which(sd.table.traits$image_plate==tmp.grouper),"trim_before"] = usr.input}
                 
                 # Replot everyone and ask again
                 p2 = ggplot()+
