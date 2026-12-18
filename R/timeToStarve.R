@@ -204,6 +204,7 @@ timeToStarve <- function(sd.table,
                 if(target.trimmer <  max(sd.table$numb, na.rm = T)){ # if we're already at the last one
                     target.trimmer = target.trimmer+1
                 } 
+                onefer.clip=""
             } else if(tolower(onefer.clip) %in% c("xn", "nx")){
                 sd.table = sd.table %>% 
                     filter(numb!=target.trimmer)
@@ -216,14 +217,14 @@ timeToStarve <- function(sd.table,
                     facet_wrap(~numb, scales = "free")+
                     labs(x="time", y="worm density") + theme(axis.text = element_blank())
                 suppressMessages(print(p1))
-                onefer.clip=""
-                
+
                 if(target.trimmer ==  max(sd.table$numb, na.rm = T)){ # if we're already at the last one
                     target.trimmer = prompt_for_target_trimmer()
                 } 
                 if(target.trimmer <  max(sd.table$numb, na.rm = T)){ # if we're already at the last one
                     target.trimmer = target.trimmer+1
                 } 
+                onefer.clip=""
             }
             while(onefer.clip!=""){
                 usr.input1 = gsub(pattern = c("'|\"|>|<|[|]"),replacement = "", x = onefer.clip)
