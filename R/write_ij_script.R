@@ -56,7 +56,7 @@ for(i=0; i<(files_in.length); i++){
 
 	close();
 	
-	run("Collect Garbage");
+	call("java.lang.System.gc");
 }
 
 print("Done :)");
@@ -92,7 +92,7 @@ print(x, y, width, height);
 selectWindow("Log");
 saveAs("Text", "tmp_wormscanR_imageJ_log.txt");
 close();
-run("Collect Garbage");
+call("java.lang.System.gc");
 run("Quit");
 
 ')
@@ -173,7 +173,7 @@ if(substring(sample, 0, Math.min(keyword.length, sample.length))==keyword){		// 
         close();
     }
     close();
-    run("Collect Garbage");
+    call("java.lang.System.gc");
 }
     }
 
