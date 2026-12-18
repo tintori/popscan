@@ -241,7 +241,18 @@ timeToStarve <- function(sd.table,
                                                      "\t- If so, write a new range in <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> format.\n",
                                                      "\t- If you want to remove this sample entirely, enter 'x'.\n",
                                                      "\t- Or hit [enter] to keep '", min.tm, ", ", max.tm, "'"))
-                if(usr.input==""){target.trimmer=""}
+                if(usr.input==""){
+                    p1 = ggplot()+
+                        geom_line(data = sd.table, 
+                                  aes(x=tm(timepoint), y=sd, group=sample), color="gray")+
+                        geom_line(data = sd.table %>% filter(tm(timepoint)<=sd_time_of_peak, tm(timepoint)>=sd_time_of_valley), 
+                                  aes(x=tm(timepoint), y=sd, group=sample), color="black")+
+                        theme_minimal()+
+                        facet_wrap(~numb, scales = "free")+
+                        labs(x="time", y="worm density") + theme(axis.text = element_blank())
+                    suppressMessages(print(p1))
+                    target.trimmer = readline(prompt = "RESPONSE NEEDED: Do you want to adjust any of these peaks?\n     If the black part of the line does not end where you think the population maxed out,\n     enter the number of the facet so you can adjust it.\n     If they all look good, just hit [enter].")
+                }
             }
         }
         
