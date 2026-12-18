@@ -227,6 +227,16 @@ timeToStarve <- function(sd.table,
                     message("TRY AGAIN: The format must be <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> (or [enter] for no change).")
                     onefer.clip = readline(prompt = "Type a new range and hit [enter]:   ")
                     if(onefer.clip == ""){
+                        min.tm = sd.table %>% as.data.frame() %>%
+                            filter(numb==target.trimmer) %>%
+                            arrange(tm(timepoint)) %>% slice(1) %>%
+                            mutate(min = max(tm(timepoint), tm(trim_before), na.rm = T)) %>% select(min) %>% untm()
+                        min.tm = min.tm[1,1]
+                        max.tm = sd.table %>% as.data.frame() %>%
+                            filter(numb==target.trimmer) %>%
+                            arrange(desc(tm(timepoint))) %>% slice(1) %>%
+                            mutate(max = min(tm(timepoint), tm(trim_after), na.rm = T)) %>% select(max) %>% untm()
+                        max.tm = max.tm[1,1]
                         onefer.clip = paste0(min.tm, ", ", max.tm)
                     }
                     usr.input1 = gsub(pattern = c("'|\"|>|<|[|]"),replacement = "", x = onefer.clip)
