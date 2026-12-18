@@ -22,6 +22,16 @@ timeToStarve <- function(sd.table,
 
     # find the max, min before the max, and time to starve
     sd.table.traits = sd.table
+    
+    # make some functions
+    prompt_for_target_trimmer = function(){readline(prompt = paste0("RESPONSE NEEDED: Do you want to adjust any of these peaks?\n",
+                             "\tIf the black part of the line does not end where you think the population maxed out,\n",
+                             "\tenter the number of the facet so you can adjust it.\n",
+                             "\tIf they all look good, just hit [enter]."))}
+    prompt_for_trimming_onefer = function(){readline(prompt = paste0("RESPONSE NEEDED: Do you want to clip the ends?\n",
+                                                                     "\t- If so, write a new range in <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> format.\n",
+                                                                     "\t- If you want to remove this sample entirely, enter 'x'.\n",
+                                                                     "\t- Or hit [enter] to keep '", min.tm, ", ", max.tm, "'"))}
 
     # if inspect all is on, plot all the lines at once and ask if trimming is needed
     while(inspect.all){
@@ -31,17 +41,17 @@ timeToStarve <- function(sd.table,
         min.tm = sd.table.traits$timepoint[which(tm(sd.table.traits$timepoint) == min(tm(sd.table.traits$timepoint), na.rm = T))[1]]
         max.tm = sd.table.traits$timepoint[which(tm(sd.table.traits$timepoint) == max(tm(sd.table.traits$timepoint), na.rm = T))[1]]
 
-        usr.input = readline(prompt = paste0("RESPONSE NEEDED: Do you want to trim ends off of ALL samples?\n",
+        trim.all = readline(prompt = paste0("RESPONSE NEEDED: Do you want to trim ends off of ALL samples?\n",
                                         "     If so, write a new range in <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> format.\n",
                                         "     Or hit [enter] and the default will be '", min.tm, ", ", max.tm, "'"))
-        if(usr.input==""){
+        if(trim.all==""){
             inspect.all = F
             next
         } else {
-            usr.input = gsub(pattern = c("'|\"|>|<|[|]"),replacement = "", x = usr.input)
-            usr.input = strsplit(usr.input, split = ",")[[1]]
-            min.tm = trimws(usr.input[1])
-            max.tm = trimws(usr.input[2])
+            trim.all = gsub(pattern = c("'|\"|>|<|[|]"),replacement = "", x = trim.all)
+            trim.all = strsplit(trim.all, split = ",")[[1]]
+            min.tm = trimws(trim.all[1])
+            max.tm = trimws(trim.all[2])
         }
 
         old.rowcount = nrow(sd.table.traits)
@@ -54,14 +64,17 @@ timeToStarve <- function(sd.table,
         p = ggplot(sd.table.traits, aes(x=tm(timepoint), y=sd, group=sample, color = strain))+geom_line()+theme_minimal()
         print(p)
 
-        usr.input = readline(prompt = "RESPONSE NEEDED: Good?\n     If yes, hit [enter].\n     If no because you want to keep trimming, type a new range and hit [enter].\n     If no because you've overtrimmed, cancel out and try again.")
-        if(usr.input==""){
+        check.trim.all = readline(prompt = paste0("RESPONSE NEEDED: Good?\n",
+                                                  "\tIf yes, hit [enter].\n",
+                                                  "\tIf no because you want to keep trimming, type a new range and hit [enter].\n",
+                                                  "\tIf no because you've overtrimmed, cancel out and try again."))
+        if(check.trim.all==""){
             inspect.all = F
         } else {
-            usr.input = gsub(pattern = c("'|\"|>|<|[|]"),replacement = "", x = usr.input)
-            usr.input = strsplit(usr.input, split = ",")[[1]]
-            min.tm = trimws(usr.input[1])
-            max.tm = trimws(usr.input[2])
+            check.trim.all = gsub(pattern = c("'|\"|>|<|[|]"),replacement = "", x = check.trim.all)
+            check.trim.all = strsplit(check.trim.all, split = ",")[[1]]
+            min.tm = trimws(check.trim.all[1])
+            max.tm = trimws(check.trim.all[2])
             
             old.rowcount = nrow(sd.table.traits)
             sd.table.traits = sd.table.traits %>%
@@ -111,7 +124,8 @@ timeToStarve <- function(sd.table,
             facet_wrap(~numb, scales = "free")+
             labs(x="time", y="worm density") + theme(axis.text = element_blank())
         suppressMessages(print(p1))
-        target.trimmer = readline(prompt = "RESPONSE NEEDED: Do you want to adjust any of these peaks?\n     If the black part of the line does not end where you think the population maxed out,\n     enter the number of the facet so you can adjust it.\n     If they all look good, just hit [enter].")
+        
+        target.trimmer = prompt_for_target_trimmer
         
         while(target.trimmer!=""){
             target.trimmer = as.integer(target.trimmer)
@@ -142,11 +156,9 @@ timeToStarve <- function(sd.table,
                 mutate(max = min(tm(timepoint), tm(trim_after), na.rm = T)) %>% select(max) %>% untm()
             max.tm = max.tm[1,1]
 
-            usr.input = readline(prompt = paste0("RESPONSE NEEDED: Do you want to clip the ends?\n",
-                                                 "\t- If so, write a new range in <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> format.\n",
-                                                 "\t- If you want to remove this sample entirely, enter 'x'.\n",
-                                                 "\t- Or hit [enter] to keep '", min.tm, ", ", max.tm, "'"))
-            if(usr.input==""){
+            onefer.clip = prompt_for_trimming_onefer()
+            
+            if(onefer.clip==""){
                 p1 = ggplot()+
                     geom_line(data = sd.table, 
                               aes(x=tm(timepoint), y=sd, group=sample), color="gray")+
@@ -157,8 +169,10 @@ timeToStarve <- function(sd.table,
                     facet_wrap(~numb, scales = "free")+
                     labs(x="time", y="worm density") + theme(axis.text = element_blank())
                 suppressMessages(print(p1))
-                target.trimmer = readline(prompt = "RESPONSE NEEDED: Do you want to adjust any of these peaks?\n     If the black part of the line does not end where you think the population maxed out,\n     enter the number of the facet so you can adjust it.\n     If they all look good, just hit [enter].")
-            } else if(usr.input %in% c("x", "X")){
+                
+                target.trimmer = prompt_for_target_trimmer()
+                
+            } else if(onefer.clip %in% c("x", "X")){
                 sd.table = sd.table %>% 
                     filter(numb!=target.trimmer)
                 p1 = ggplot()+
@@ -170,10 +184,11 @@ timeToStarve <- function(sd.table,
                     facet_wrap(~numb, scales = "free")+
                     labs(x="time", y="worm density") + theme(axis.text = element_blank())
                 suppressMessages(print(p1))
-                target.trimmer = readline(prompt = "RESPONSE NEEDED: Do you want to adjust any of these peaks?\n     If the black part of the line does not end where you think the population maxed out,\n     enter the number of the facet so you can adjust it.\n     If they all look good, just hit [enter].")
+                
+                target.trimmer = prompt_for_target_trimmer()
             } 
-            while(usr.input!=""){
-                usr.input1 = gsub(pattern = c("'|\"|>|<|[|]"),replacement = "", x = usr.input)
+            while(onefer.clip!=""){
+                usr.input1 = gsub(pattern = c("'|\"|>|<|[|]"),replacement = "", x = onefer.clip)
                 usr.input2 = strsplit(usr.input1, split = ",")[[1]]
                 usr.min.tm = trimws(usr.input2[1])
                 usr.max.tm = trimws(usr.input2[2])
@@ -237,11 +252,9 @@ timeToStarve <- function(sd.table,
                     mutate(max = min(tm(timepoint), tm(trim_after), na.rm = T)) %>% select(max) %>% untm()
                 max.tm = max.tm[1,1]
                 
-                usr.input = readline(prompt = paste0("RESPONSE NEEDED: Do you want to clip the ends?\n",
-                                                     "\t- If so, write a new range in <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> format.\n",
-                                                     "\t- If you want to remove this sample entirely, enter 'x'.\n",
-                                                     "\t- Or hit [enter] to keep '", min.tm, ", ", max.tm, "'"))
-                if(usr.input==""){
+                onefer.clip = prompt_for_trimming_onefer()
+                
+                if(onefer.clip==""){
                     p1 = ggplot()+
                         geom_line(data = sd.table, 
                                   aes(x=tm(timepoint), y=sd, group=sample), color="gray")+
@@ -251,7 +264,8 @@ timeToStarve <- function(sd.table,
                         facet_wrap(~numb, scales = "free")+
                         labs(x="time", y="worm density") + theme(axis.text = element_blank())
                     suppressMessages(print(p1))
-                    target.trimmer = readline(prompt = "RESPONSE NEEDED: Do you want to adjust any of these peaks?\n     If the black part of the line does not end where you think the population maxed out,\n     enter the number of the facet so you can adjust it.\n     If they all look good, just hit [enter].")
+                    
+                    target.trimmer = prompt_for_target_trimmer()
                 }
             }
         }
