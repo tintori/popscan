@@ -199,6 +199,15 @@ timeToStarve <- function(sd.table,
                 target.trimmer = prompt_for_target_trimmer()
             } else if(tolower(onefer.clip) == "n"){
                 if(target.trimmer ==  max(sd.table$numb, na.rm = T)){ # if we're already at the last one
+                    p1 = ggplot()+
+                        geom_line(data = sd.table, 
+                                  aes(x=tm(timepoint), y=sd, group=sample), color="gray")+
+                        geom_line(data = sd.table %>% filter(tm(timepoint)<=sd_time_of_peak, tm(timepoint)>=sd_time_of_valley), 
+                                  aes(x=tm(timepoint), y=sd, group=sample), color="black")+
+                        theme_minimal()+
+                        facet_wrap(~numb, scales = "free")+
+                        labs(x="time", y="worm density") + theme(axis.text = element_blank())
+                    suppressMessages(print(p1))
                     target.trimmer = prompt_for_target_trimmer()
                 } 
                 if(target.trimmer <  max(sd.table$numb, na.rm = T)){ # if we're already at the last one
@@ -209,6 +218,15 @@ timeToStarve <- function(sd.table,
                 sd.table = sd.table %>% 
                     filter(numb!=target.trimmer)
                 if(target.trimmer ==  max(sd.table$numb, na.rm = T)){ # if we're already at the last one
+                    p1 = ggplot()+
+                        geom_line(data = sd.table, 
+                                  aes(x=tm(timepoint), y=sd, group=sample), color="gray")+
+                        geom_line(data = sd.table %>% filter(tm(timepoint)<=sd_time_of_peak, tm(timepoint)>=sd_time_of_valley), 
+                                  aes(x=tm(timepoint), y=sd, group=sample), color="black")+
+                        theme_minimal()+
+                        facet_wrap(~numb, scales = "free")+
+                        labs(x="time", y="worm density") + theme(axis.text = element_blank())
+                    suppressMessages(print(p1))
                     target.trimmer = prompt_for_target_trimmer()
                 } 
                 if(target.trimmer <  max(sd.table$numb, na.rm = T)){ # if we're already at the last one
