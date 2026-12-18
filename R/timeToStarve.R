@@ -29,9 +29,11 @@ timeToStarve <- function(sd.table,
                              "\tenter the number of the facet so you can adjust it.\n",
                              "\tIf they all look good, just hit [enter]."))}
     prompt_for_trimming_onefer = function(){readline(prompt = paste0("RESPONSE NEEDED: Do you want to clip the ends?\n",
-                                                                     "\t- If so, write a new range in <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> format.\n",
-                                                                     "\t- If you want to remove this sample entirely, enter 'x'.\n",
-                                                                     "\t- Or hit [enter] to keep '", min.tm, ", ", max.tm, "'"))}
+                                                                     "\t- <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> - to define a new range\n",
+                                                                     "\t- [enter] - to keep '", min.tm, ", ", max.tm, "'\n",
+                                                                     "\t- 'x' - to delete this sample\n",
+                                                                     "\t- 'n' - to accept and move to the next sample\n",
+                                                                     "\t- 'xn' - to delete this sample and load the next."))}
 
     # if inspect all is on, plot all the lines at once and ask if trimming is needed
     while(inspect.all){
@@ -187,7 +189,34 @@ timeToStarve <- function(sd.table,
                 onefer.clip=""
                 
                 target.trimmer = prompt_for_target_trimmer()
-            } 
+            } else if(tolower(onefer.clip) == "n"){
+                if(target.trimmer ==  max(sd.table$numb, na.rm = T)){ # if we're already at the last one
+                    target.trimmer = prompt_for_target_trimmer()
+                } 
+                if(target.trimmer <  max(sd.table$numb, na.rm = T)){ # if we're already at the last one
+                    target.trimmer = target.trimmer+1
+                } 
+            } else if(tolower(onefer.clip) %in% c("xn", "nx")){
+                sd.table = sd.table %>% 
+                    filter(numb!=target.trimmer)
+                p1 = ggplot()+
+                    geom_line(data = sd.table, 
+                              aes(x=tm(timepoint), y=sd, group=sample), color="gray")+
+                    geom_line(data = sd.table %>% filter(tm(timepoint)<=sd_time_of_peak, tm(timepoint)>=sd_time_of_valley), 
+                              aes(x=tm(timepoint), y=sd, group=sample), color="black")+
+                    theme_minimal()+
+                    facet_wrap(~numb, scales = "free")+
+                    labs(x="time", y="worm density") + theme(axis.text = element_blank())
+                suppressMessages(print(p1))
+                onefer.clip=""
+                
+                if(target.trimmer ==  max(sd.table$numb, na.rm = T)){ # if we're already at the last one
+                    target.trimmer = prompt_for_target_trimmer()
+                } 
+                if(target.trimmer <  max(sd.table$numb, na.rm = T)){ # if we're already at the last one
+                    target.trimmer = target.trimmer+1
+                } 
+            }
             while(onefer.clip!=""){
                 usr.input1 = gsub(pattern = c("'|\"|>|<|[|]"),replacement = "", x = onefer.clip)
                 usr.input2 = strsplit(usr.input1, split = ",")[[1]]
