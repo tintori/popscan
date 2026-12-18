@@ -226,6 +226,10 @@ timeToStarve <- function(sd.table,
                 while( (is.na(tm(usr.min.tm)) | is.na(tm(usr.max.tm))  & onefer.clip!="")){
                     message("TRY AGAIN: The format must be <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> (or [enter] for no change).")
                     onefer.clip = readline(prompt = "Type a new range and hit [enter]:   ")
+                    usr.input1 = gsub(pattern = c("'|\"|>|<|[|]"),replacement = "", x = onefer.clip)
+                    usr.input2 = strsplit(usr.input1, split = ",")[[1]]
+                    usr.min.tm = trimws(usr.input2[1])
+                    usr.max.tm = trimws(usr.input2[2])
                 }
 
                 # Once the format is confirmed, re-do the min biz
