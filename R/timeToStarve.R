@@ -125,7 +125,7 @@ timeToStarve <- function(sd.table,
             labs(x="time", y="worm density") + theme(axis.text = element_blank())
         suppressMessages(print(p1))
         
-        target.trimmer = prompt_for_target_trimmer
+        target.trimmer = prompt_for_target_trimmer()
         
         while(target.trimmer!=""){
             target.trimmer = as.integer(target.trimmer)
