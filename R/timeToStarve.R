@@ -226,6 +226,9 @@ timeToStarve <- function(sd.table,
                 while( (is.na(tm(usr.min.tm)) | is.na(tm(usr.max.tm))  & onefer.clip!="")){
                     message("TRY AGAIN: The format must be <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> (or [enter] for no change).")
                     onefer.clip = readline(prompt = "Type a new range and hit [enter]:   ")
+                    if(onefer.clip == ""){
+                        onefer.clip = paste0(min.tm, ", ", max.tm)
+                    }
                     usr.input1 = gsub(pattern = c("'|\"|>|<|[|]"),replacement = "", x = onefer.clip)
                     usr.input2 = strsplit(usr.input1, split = ",")[[1]]
                     usr.min.tm = trimws(usr.input2[1])
