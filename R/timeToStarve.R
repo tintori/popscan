@@ -24,16 +24,20 @@ timeToStarve <- function(sd.table,
     sd.table.traits = sd.table
     
     # make some functions
-    prompt_for_target_trimmer = function(){readline(prompt = paste0("RESPONSE NEEDED: Do you want to adjust any of these peaks?\n",
-                             "\tIf the black part of the line does not end where you think the population maxed out,\n",
-                             "\tenter the number of the facet so you can adjust it.\n",
-                             "\tIf they all look good, just hit [enter]."))}
-    prompt_for_trimming_onefer = function(){readline(prompt = paste0("RESPONSE NEEDED: Do you want to clip the ends?\n",
-                                                                     "\t- <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> - to define a new range\n",
-                                                                     "\t- [enter] - to keep '", min.tm, ", ", max.tm, "'\n",
-                                                                     "\t- 'x' - to delete this sample\n",
-                                                                     "\t- 'n' - to accept and move to the next sample\n",
-                                                                     "\t- 'xn' - to delete this sample and load the next."))}
+    prompt_for_target_trimmer = function(){
+        message(paste0("RESPONSE NEEDED: Do you want to adjust any of these peaks?\n",
+                       "\tIf the black part of the line does not end where you think the population maxed out,\n",
+                       "\tenter the number of the facet so you can adjust it.\n",
+                       "\tIf they all look good, just hit [enter]."))
+        readline(prompt = "Your response:   ")}
+    prompt_for_trimming_onefer = function(){
+        message(paste0("RESPONSE NEEDED: Do you want to clip the ends?\n",
+                       "\t- <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> - to define a new range\n",
+                       "\t- [enter] - to keep '", min.tm, ", ", max.tm, "'\n",
+                       "\t- 'x' - to delete this sample\n",
+                       "\t- 'n' - to accept and move to the next sample\n",
+                       "\t- 'xn' - to delete this sample and load the next."))
+        readline(prompt = "Your response:   ")}
 
     # if inspect all is on, plot all the lines at once and ask if trimming is needed
     while(inspect.all){
@@ -43,9 +47,10 @@ timeToStarve <- function(sd.table,
         min.tm = sd.table.traits$timepoint[which(tm(sd.table.traits$timepoint) == min(tm(sd.table.traits$timepoint), na.rm = T))[1]]
         max.tm = sd.table.traits$timepoint[which(tm(sd.table.traits$timepoint) == max(tm(sd.table.traits$timepoint), na.rm = T))[1]]
 
-        trim.all = readline(prompt = paste0("RESPONSE NEEDED: Do you want to trim ends off of ALL samples?\n",
-                                        "     If so, write a new range in <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> format.\n",
-                                        "     Or hit [enter] and the default will be '", min.tm, ", ", max.tm, "'"))
+        message(paste0("RESPONSE NEEDED: Do you want to trim ends off of ALL samples?\n",
+                       "     If so, write a new range in <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> format.\n",
+                       "     Or hit [enter] and the default will be '", min.tm, ", ", max.tm, "'"))
+        trim.all = readline(prompt = "Your response:   ")
         if(trim.all==""){
             inspect.all = F
             next
@@ -65,11 +70,14 @@ timeToStarve <- function(sd.table,
 
         p = ggplot(sd.table.traits, aes(x=tm(timepoint), y=sd, group=sample, color = strain))+geom_line()+theme_minimal()
         print(p)
+        
+        message(paste0("RESPONSE NEEDED: Good?\n",
+                       "\tIf yes, hit [enter].\n",
+                       "\tIf no because you want to keep trimming, type a new range and hit [enter].\n",
+                       "\tIf no because you've overtrimmed, cancel out and try again."))
 
-        check.trim.all = readline(prompt = paste0("RESPONSE NEEDED: Good?\n",
-                                                  "\tIf yes, hit [enter].\n",
-                                                  "\tIf no because you want to keep trimming, type a new range and hit [enter].\n",
-                                                  "\tIf no because you've overtrimmed, cancel out and try again."))
+        check.trim.all = readline(prompt = "Your response:   ")
+        
         if(check.trim.all==""){
             inspect.all = F
         } else {
@@ -225,7 +233,8 @@ timeToStarve <- function(sd.table,
                 
                 # check if the format is right
                 while( (is.na(tm(usr.min.tm)) | is.na(tm(usr.max.tm))  & onefer.clip!="")){
-                    onefer.clip = readline(prompt = "TRY AGAIN: The format must be <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> (or [enter] for no change).   ")
+                    message("TRY AGAIN: The format must be <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> (or [enter] for no change).")
+                    onefer.clip = readline(prompt = "Type a new range and hit [enter]:   ")
                 }
 
                 # Once the format is confirmed, re-do the min biz
