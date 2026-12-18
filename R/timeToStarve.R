@@ -33,7 +33,7 @@ timeToStarve <- function(sd.table,
 
         usr.input = readline(prompt = paste0("RESPONSE NEEDED: Do you want to trim ends off of ALL samples?\n",
                                         "     If so, write a new range in <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> format.\n",
-                                        "     Otherwise hit [enter] and the default will be '", min.tm, ", ", max.tm, "'"))
+                                        "     Or hit [enter] and the default will be '", min.tm, ", ", max.tm, "'"))
         if(usr.input==""){
             inspect.all = F
             next
@@ -145,7 +145,7 @@ timeToStarve <- function(sd.table,
             usr.input = readline(prompt = paste0("RESPONSE NEEDED: Do you want to clip the ends?\n",
                                                  "     - If so, write a new range in <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> format.\n",
                                                  "     - If you want to remove this sample entirely, enter 'x'.\n",
-                                                 "     - Otherwise hit [enter] and the default will be '", min.tm, ", ", max.tm, "'"))
+                                                 "     - Or hit [enter] and the default will be '", min.tm, ", ", max.tm, "'"))
             if(usr.input==""){
                 target.trimmer==""
             } else if(usr.input %in% c("x", "X")){
@@ -231,7 +231,8 @@ timeToStarve <- function(sd.table,
                 usr.input = readline(prompt = paste0("RESPONSE NEEDED: Do you want to clip the ends?\n",
                                                      "     - If so, write a new range in <YY-MM-DD_hh-mm, YY-MM-DD_hh-mm> format.\n",
                                                      "     - If you want to remove this sample entirely, enter 'x'.\n",
-                                                     "     - Otherwise hit [enter] and the default will be '", min.tm, ", ", max.tm, "'"))
+                                                     "     - Or hit [enter] and the default will be '", min.tm, ", ", max.tm, "'"))
+                if(usr.input==""){target.trimmer=""}
             }
         }
         
