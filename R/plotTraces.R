@@ -66,7 +66,8 @@ plotTraces <- function(sd.table, meta.tts,
     plotter.table = sd.table %>%
         ungroup() %>%
         select(image_plate, timepoint, sd) %>% full_join(ungroup(meta.tts)) %>%
-        mutate(tp_in_hours = as.numeric(difftime(tm(timepoint), tm(time_fed), units = "hours")))
+        mutate(tp_in_hours = as.numeric(difftime(tm(timepoint), tm(time_fed), units = "hours"))) %>%
+        filter(!is.na(hours_to_starve))
     
     if(color.var %in% colnames(plotter.table)){
         plotter.table = plotter.table %>% mutate(colorer = .data[[color.var]])
