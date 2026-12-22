@@ -135,10 +135,9 @@ timeToStarve <- function(sd.table,
             labs(x="time", y="worm density") + theme(axis.text = element_blank())
         suppressMessages(print(p1))
         
-        target.trimmer = prompt_for_target_trimmer()
+        target.trimmer = as.integer(prompt_for_target_trimmer())
         
-        while(target.trimmer!=""){
-            target.trimmer = as.integer(target.trimmer)
+        while(!is.na(target.trimmer)){
             target.image_plate = sd.table %>% as.data.frame() %>%
                 filter(numb==target.trimmer) %>%
                 select(image_plate) %>% distinct() %>% unlist()
@@ -180,7 +179,7 @@ timeToStarve <- function(sd.table,
                     labs(x="time", y="worm density") + theme(axis.text = element_blank())
                 suppressMessages(print(p1))
                 
-                target.trimmer = prompt_for_target_trimmer()
+                target.trimmer = as.integer(prompt_for_target_trimmer())
                 
             } else if(onefer.clip %in% c("x", "X")){
                 sd.table = sd.table %>% 
@@ -196,7 +195,7 @@ timeToStarve <- function(sd.table,
                 suppressMessages(print(p1))
                 onefer.clip=""
                 
-                target.trimmer = prompt_for_target_trimmer()
+                target.trimmer = as.integer(prompt_for_target_trimmer())
             } else if(tolower(onefer.clip) == "n"){
                 if(target.trimmer ==  max(sd.table$numb, na.rm = T)){ # if we're already at the last one
                     p1 = ggplot()+
@@ -208,7 +207,7 @@ timeToStarve <- function(sd.table,
                         facet_wrap(~numb, scales = "free")+
                         labs(x="time", y="worm density") + theme(axis.text = element_blank())
                     suppressMessages(print(p1))
-                    target.trimmer = prompt_for_target_trimmer()
+                    target.trimmer = as.integer(prompt_for_target_trimmer())
                 } 
                 if(target.trimmer <  max(sd.table$numb, na.rm = T)){ # if we're already at the last one
                     target.trimmer = target.trimmer+1
@@ -227,7 +226,7 @@ timeToStarve <- function(sd.table,
                         facet_wrap(~numb, scales = "free")+
                         labs(x="time", y="worm density") + theme(axis.text = element_blank())
                     suppressMessages(print(p1))
-                    target.trimmer = prompt_for_target_trimmer()
+                    target.trimmer = as.integer(prompt_for_target_trimmer())
                 } 
                 if(target.trimmer <  max(sd.table$numb, na.rm = T)){ # if we're already at the last one
                     target.trimmer = target.trimmer+1
@@ -315,7 +314,7 @@ timeToStarve <- function(sd.table,
                         labs(x="time", y="worm density") + theme(axis.text = element_blank())
                     suppressMessages(print(p1))
                     
-                    target.trimmer = prompt_for_target_trimmer()
+                    target.trimmer = as.integer(prompt_for_target_trimmer())
                 } else if(onefer.clip %in% c("x", "X")){
                     sd.table = sd.table %>% 
                         filter(numb!=target.trimmer)
@@ -330,7 +329,7 @@ timeToStarve <- function(sd.table,
                     suppressMessages(print(p1))
                     onefer.clip=""
                     
-                    target.trimmer = prompt_for_target_trimmer()
+                    target.trimmer = as.integer(prompt_for_target_trimmer())
                 } else if(tolower(onefer.clip) == "n"){
                     if(target.trimmer ==  max(sd.table$numb, na.rm = T)){ # if we're already at the last one
                         p1 = ggplot()+
@@ -361,7 +360,7 @@ timeToStarve <- function(sd.table,
                             facet_wrap(~numb, scales = "free")+
                             labs(x="time", y="worm density") + theme(axis.text = element_blank())
                         suppressMessages(print(p1))
-                        target.trimmer = prompt_for_target_trimmer()
+                        target.trimmer = as.integer(prompt_for_target_trimmer())
                     } 
                     if(target.trimmer <  max(sd.table$numb, na.rm = T)){ # if we're already at the last one
                         target.trimmer = target.trimmer+1
