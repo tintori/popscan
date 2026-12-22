@@ -209,7 +209,7 @@ timeToStarve <- function(sd.table,
                     suppressMessages(print(p1))
                     target.trimmer = as.integer(prompt_for_target_trimmer())
                 } 
-                if(target.trimmer <  max(sd.table$numb, na.rm = T)){ # if we're already at the last one
+                if(target.trimmer <  max(sd.table$numb, na.rm = T)){ # if there are more to go
                     target.trimmer = target.trimmer+1
                 } 
                 onefer.clip=""
@@ -227,8 +227,7 @@ timeToStarve <- function(sd.table,
                         labs(x="time", y="worm density") + theme(axis.text = element_blank())
                     suppressMessages(print(p1))
                     target.trimmer = as.integer(prompt_for_target_trimmer())
-                } 
-                if(target.trimmer <  max(sd.table$numb, na.rm = T)){ # if we're already at the last one
+                } else if(target.trimmer <  max(sd.table$numb, na.rm = T)){ # if there are more to go
                     target.trimmer = target.trimmer+1
                 } 
                 onefer.clip=""
@@ -342,8 +341,7 @@ timeToStarve <- function(sd.table,
                             labs(x="time", y="worm density") + theme(axis.text = element_blank())
                         suppressMessages(print(p1))
                         target.trimmer = prompt_for_target_trimmer()
-                    } 
-                    if(target.trimmer <  max(sd.table$numb, na.rm = T)){ # if we're already at the last one
+                    } else if(target.trimmer <  max(sd.table$numb, na.rm = T)){ # if we're already at the last one
                         target.trimmer = target.trimmer+1
                     } 
                     onefer.clip=""
@@ -361,8 +359,7 @@ timeToStarve <- function(sd.table,
                             labs(x="time", y="worm density") + theme(axis.text = element_blank())
                         suppressMessages(print(p1))
                         target.trimmer = as.integer(prompt_for_target_trimmer())
-                    } 
-                    if(target.trimmer <  max(sd.table$numb, na.rm = T)){ # if we're already at the last one
+                    } else if(target.trimmer <  max(sd.table$numb, na.rm = T)){ # if we're already at the last one
                         target.trimmer = target.trimmer+1
                     } 
                     onefer.clip=""
